@@ -25,6 +25,7 @@ from app.modules.oauth_provider.models import (
     OAuthToken,
     hash_secret,
 )
+from app.modules.oauth_provider.scopes import MCP_READ_SCOPE, MCP_READ_SHARED_SCOPE
 
 logger = logging.getLogger(__name__)
 
@@ -35,13 +36,16 @@ _LOOPBACK_HOSTS = {"127.0.0.1", "::1", "[::1]"}
 
 # Scopes a client may ever be granted. Anything else requested is silently
 # dropped rather than granted — an allow-list, not a denylist. Every tool is
-# read-only, so read is the only scope that exists; a write scope is added
-# together with the first write tool, not before.
-ALLOWED_SCOPES = ("mcp:read",)
+# read-only; a write scope is added together with the first write tool, not
+# before. mcp:read:shared widens one tool's read to owner-consented facts.
+ALLOWED_SCOPES = (MCP_READ_SCOPE, MCP_READ_SHARED_SCOPE)
 
 # A scope that requires more than "a token exists" to grant maps to the
-# permission it needs here. Empty while read is the only scope.
+# permission it needs here. Empty: no scope is gated on a named permission.
 _SCOPE_PERMISSION_GATE: dict = {}
+
+# Scopes only an Org admin of the user's organisation may grant (ECB-31).
+_ORG_ADMIN_SCOPES = frozenset({MCP_READ_SHARED_SCOPE})
 
 # RFC 7636: a code challenge is 43 to 128 unreserved characters.
 _CODE_CHALLENGE_FORMAT = re.compile(r"^[A-Za-z0-9_-]{43,128}$")
@@ -78,10 +82,22 @@ def _filter_granted_scopes(requested_scope: str | None, user) -> list[str]:
         gate = _SCOPE_PERMISSION_GATE.get(scope)
         if gate is not None and not user.can(gate):
             continue
+        if scope in _ORG_ADMIN_SCOPES and not _is_org_admin(user):
+            continue
         granted.append(scope)
+    # The shared scope adds to mcp:read; the connector refuses a token without it.
+    if granted and MCP_READ_SCOPE not in granted:
+        granted.insert(0, MCP_READ_SCOPE)
     if not granted:
-        granted = ["mcp:read"]
+        granted = [MCP_READ_SCOPE]
     return granted
+
+
+def _is_org_admin(user) -> bool:
+    from app.services.rbac_service import rbac_service
+
+    org_id = getattr(user, "organization_id", None)
+    return org_id is not None and bool(rbac_service.is_org_admin(user, org_id))
 
 
 def _build_redirect(redirect_uri: str, params: dict) -> str:
