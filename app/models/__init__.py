@@ -81,6 +81,9 @@ else:
     # existing one — every column below the primary key is nullable or has a
     # default, so an ADD-only reconcile can apply it.
     from .artefact_share import ArtefactShareLink  # noqa: F401
+    # Company Brain Slice 1: seller-side supplier profile. New tables only, so
+    # init-db builds them; no Alembic revision is needed.
+    from .company_profile import InsuranceCover, LegalEntity, ProfileAuditLog, ProfileFact  # noqa: F401
     from .sso_config import *  # noqa
     # Session registry (server-side revocation on logout / password change).
     from .user_session import UserSession  # noqa: F401
