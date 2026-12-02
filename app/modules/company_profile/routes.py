@@ -34,7 +34,7 @@ _GROUP_TITLES = (
 )
 
 
-def _org_id():
+def _require_org():
     org_id = current_org_id()
     if not org_id:
         abort(403)
@@ -80,7 +80,7 @@ def _handled(fn):
 @company_profile_bp.route("/", methods=["GET"])
 @login_required
 def console():
-    _org_id()
+    _require_org()
     specs = [s for s in FIELD_CATALOGUE.values() if not s.personal]
     groups = [
         {"title": title, "fields": [s for s in specs if s.group == group]}
@@ -97,7 +97,7 @@ def console():
 @company_profile_bp.route("/api/entities", methods=["GET"])
 @login_required
 def entities():
-    org_id = _org_id()
+    org_id = _require_org()
     return jsonify(
         [
             {"id": e.id, "legal_name": e.legal_name, "jurisdiction": e.jurisdiction, "registration_number": e.registration_number}
@@ -110,7 +110,7 @@ def entities():
 @login_required
 @require_csrf
 def create_entity():
-    org_id = _org_id()
+    org_id = _require_org()
     data = _json()
 
     def run():
@@ -131,7 +131,7 @@ def create_entity():
 @login_required
 @require_csrf
 def delete_entity(entity_id):
-    org_id = _org_id()
+    org_id = _require_org()
 
     def run():
         svc.delete_entity(org_id, _actor(org_id), entity_id)
@@ -143,7 +143,7 @@ def delete_entity(entity_id):
 @company_profile_bp.route("/api/entities/<int:entity_id>/profile", methods=["GET"])
 @login_required
 def profile(entity_id):
-    org_id = _org_id()
+    org_id = _require_org()
 
     def run():
         svc.require_edit(_actor(org_id))
@@ -156,7 +156,7 @@ def profile(entity_id):
 @login_required
 @require_csrf
 def put_fact(entity_id, key):
-    org_id = _org_id()
+    org_id = _require_org()
     data = _json()
 
     def run():
@@ -179,7 +179,7 @@ def put_fact(entity_id, key):
 @login_required
 @require_csrf
 def confirm_fact(entity_id, key):
-    org_id = _org_id()
+    org_id = _require_org()
     data = _json()
 
     def run():
@@ -193,7 +193,7 @@ def confirm_fact(entity_id, key):
 @login_required
 @require_csrf
 def put_fact_visibility(entity_id, key):
-    org_id = _org_id()
+    org_id = _require_org()
     data = _json()
 
     def run():
@@ -209,7 +209,7 @@ def put_fact_visibility(entity_id, key):
 @login_required
 @require_csrf
 def post_insurance(entity_id):
-    org_id = _org_id()
+    org_id = _require_org()
     data = _json()
 
     def run():
@@ -237,7 +237,7 @@ def post_insurance(entity_id):
 @login_required
 @require_csrf
 def put_insurance_visibility(cover_id):
-    org_id = _org_id()
+    org_id = _require_org()
     data = _json()
 
     def run():
@@ -251,7 +251,7 @@ def put_insurance_visibility(cover_id):
 @login_required
 @require_csrf
 def confirm_insurance(cover_id):
-    org_id = _org_id()
+    org_id = _require_org()
     data = _json()
 
     def run():
@@ -265,7 +265,7 @@ def confirm_insurance(cover_id):
 @login_required
 @require_csrf
 def erase_person(entity_id, person_ref):
-    org_id = _org_id()
+    org_id = _require_org()
 
     def run():
         return jsonify(svc.erase_person(org_id, _actor(org_id), entity_id, person_ref))
@@ -277,7 +277,7 @@ def erase_person(entity_id, person_ref):
 @login_required
 def preview():
     """What a public or shared reader would see for this organisation right now."""
-    org_id = _org_id()
+    org_id = _require_org()
     scope = request.args.get("scope", svc.SCOPE_PUBLIC)
     entity_id = request.args.get("entity_id", type=int)
 
@@ -291,7 +291,7 @@ def preview():
 @company_profile_bp.route("/api/audit", methods=["GET"])
 @login_required
 def audit():
-    org_id = _org_id()
+    org_id = _require_org()
     actor = _actor(org_id)
     if not actor.is_org_admin:
         return jsonify({"error": "this action needs the Org admin role"}), 403
