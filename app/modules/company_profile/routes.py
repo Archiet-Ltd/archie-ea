@@ -10,10 +10,11 @@ from __future__ import annotations
 
 from datetime import date
 
-from flask import Blueprint, abort, current_app, g, jsonify, render_template, request
+from flask import Blueprint, abort, current_app, jsonify, render_template, request
 from flask_login import current_user, login_required
 
 from app.extensions import db
+from app.middleware.tenant_context import current_org_id
 from app.modules.company_profile.catalogue import (
     COVER_TYPES,
     FIELD_CATALOGUE,
@@ -34,7 +35,7 @@ _GROUP_TITLES = (
 
 
 def _org_id():
-    org_id = getattr(g, "current_org_id", None) or getattr(current_user, "organization_id", None)
+    org_id = current_org_id()
     if not org_id:
         abort(403)
     return org_id
