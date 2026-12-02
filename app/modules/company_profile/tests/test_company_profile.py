@@ -429,3 +429,56 @@ def test_rl39_a_failed_write_rolls_back_over_http(world, client, login_as, db_se
     )
     assert response.status_code == 422
     assert ProfileFact.query.filter_by(organization_id=world.org.id, key="vat_status").count() == 0
+
+
+# ── review follow-ups on PR #978 ──────────────────────────────────────────────
+
+
+def test_architect_cannot_republish_an_edit_to_a_public_fact(world):
+    world.fact("legal_name", "Test Ltd", visibility="public")
+    with pytest.raises(svc.PermissionDenied):
+        svc.set_fact(
+            world.org.id, world.as_architect, world.entity.id, "legal_name", "Other Ltd",
+            source="own say-so", confirm=True,
+        )
+    assert svc.read_profile(world.org.id, "public", world.entity.id)["facts"] == {"legal_name": "Test Ltd"}
+    svc.set_fact(world.org.id, world.as_admin, world.entity.id, "legal_name", "New Ltd", source="Companies House", confirm=True)
+    svc.set_fact(world.org.id, world.as_architect, world.entity.id, "trading_address", "T", source="own", confirm=True)
+
+
+def test_architect_cannot_reconfirm_a_public_fact(world):
+    world.fact("legal_name", "Test Ltd", visibility="public")
+    svc.set_fact(world.org.id, world.as_admin, world.entity.id, "legal_name", "Edited Ltd")
+    with pytest.raises(svc.PermissionDenied):
+        svc.confirm_fact(world.org.id, world.as_architect, world.entity.id, "legal_name")
+    assert svc.read_profile(world.org.id, "public", world.entity.id)["facts"] == {}
+
+
+def test_deleting_an_entity_redacts_personal_audit_values(world):
+    world.fact("person_address", "1 Private Lane", person_ref="jane")
+    svc.delete_entity(world.org.id, world.as_admin, world.entity.id)
+    rows = ProfileAuditLog.query.filter_by(organization_id=world.org.id, person_ref="jane").all()
+    assert rows
+    assert "Private Lane" not in json.dumps([[r.old_value, r.new_value] for r in rows])
+
+
+def test_malformed_input_is_rejected_not_a_server_error(world):
+    for bad in ("many", [], {}, -1, 0):
+        with pytest.raises(svc.ValidationFailed):
+            svc.create_entity(world.org.id, world.as_admin, "X Ltd", stale_after_days=bad)
+    with pytest.raises(svc.ValidationFailed):
+        svc.create_entity(world.org.id, world.as_admin, ["not", "text"])
+    with pytest.raises(svc.ValidationFailed):
+        svc.add_insurance(world.org.id, world.as_admin, world.entity.id, "public_liability", "Acme", indemnity_limit="NaN")
+
+
+def test_viewer_cannot_read_the_owner_view_over_http(world, client, login_as, db_session):
+    world.fact("legal_name", "Test Ltd")
+    db_session.commit()
+    profile_url = f"/company-profile/api/entities/{world.entity.id}/profile"
+    login_as(client, world.viewer)
+    assert client.get(profile_url).status_code == 403
+    login_as(client, world.viewer)
+    assert client.get("/company-profile/api/preview?scope=shared").status_code == 403
+    login_as(client, world.architect)
+    assert client.get(profile_url).status_code == 200

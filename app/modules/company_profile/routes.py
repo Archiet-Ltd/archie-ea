@@ -45,7 +45,8 @@ def _actor(org_id):
 
 
 def _json():
-    return request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else {}
 
 
 def _date(value):
@@ -142,7 +143,12 @@ def delete_entity(entity_id):
 @login_required
 def profile(entity_id):
     org_id = _org_id()
-    return _handled(lambda: jsonify(svc.read_admin(org_id, entity_id)))
+
+    def run():
+        svc.require_edit(_actor(org_id))
+        return jsonify(svc.read_admin(org_id, entity_id))
+
+    return _handled(run)
 
 
 @company_profile_bp.route("/api/entities/<int:entity_id>/facts/<key>", methods=["PUT"])
@@ -273,7 +279,12 @@ def preview():
     org_id = _org_id()
     scope = request.args.get("scope", svc.SCOPE_PUBLIC)
     entity_id = request.args.get("entity_id", type=int)
-    return _handled(lambda: jsonify(svc.read_profile(org_id, scope, entity_id)))
+
+    def run():
+        svc.require_edit(_actor(org_id))
+        return jsonify(svc.read_profile(org_id, scope, entity_id))
+
+    return _handled(run)
 
 
 @company_profile_bp.route("/api/audit", methods=["GET"])

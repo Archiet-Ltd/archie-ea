@@ -124,6 +124,26 @@ def _require_admin(actor: Actor):
         raise PermissionDenied("this action needs the Org admin role")
 
 
+def require_edit(actor: Actor):
+    _require_edit(actor)
+
+
+def _require_admin_if_outbound(actor: Actor, row):
+    """Changing the content of a shared or public row publishes it, so it is an Org admin action."""
+    if row.visibility in OUTBOUND_VISIBILITIES:
+        _require_admin(actor)
+
+
+def _positive_days(value) -> int:
+    try:
+        days = int(value)
+    except (TypeError, ValueError):
+        raise ValidationFailed("stale_after_days must be a whole number")
+    if days < 1:
+        raise ValidationFailed("stale_after_days must be at least 1")
+    return days
+
+
 def _entity(org_id: int, entity_id: int) -> LegalEntity:
     entity = LegalEntity.query.filter(
         LegalEntity.organization_id == org_id, LegalEntity.id == entity_id
@@ -198,16 +218,15 @@ def _normalise_value(value: Any) -> Optional[str]:
 
 def create_entity(org_id, actor, legal_name, jurisdiction=None, registration_number=None, stale_after_days=None):
     _require_edit(actor)
-    if not (legal_name and legal_name.strip()):
+    if not (isinstance(legal_name, str) and legal_name.strip()):
         raise ValidationFailed("legal_name is required")
-    if stale_after_days is not None and int(stale_after_days) < 1:
-        raise ValidationFailed("stale_after_days must be at least 1")
+    days = _positive_days(stale_after_days) if stale_after_days is not None else DEFAULT_STALE_AFTER_DAYS
     entity = LegalEntity(
         organization_id=org_id,
         legal_name=legal_name.strip(),
         jurisdiction=jurisdiction,
         registration_number=registration_number,
-        stale_after_days=int(stale_after_days) if stale_after_days is not None else DEFAULT_STALE_AFTER_DAYS,
+        stale_after_days=days,
     )
     db.session.add(entity)
     db.session.flush()
@@ -224,6 +243,15 @@ def list_entities(org_id):
 def delete_entity(org_id, actor, entity_id):
     _require_admin(actor)
     entity = _entity(org_id, entity_id)
+    for row in ProfileAuditLog.query.filter(
+        ProfileAuditLog.organization_id == org_id,
+        ProfileAuditLog.legal_entity_id == entity.id,
+        ProfileAuditLog.is_personal.is_(True),
+    ).all():
+        if row.old_value is not None:
+            row.old_value = REDACTED
+        if row.new_value is not None:
+            row.new_value = REDACTED
     _audit(org_id, entity.id, "entity", entity.legal_name, "delete", actor, old=entity.legal_name)
     db.session.delete(entity)
     db.session.flush()
@@ -262,6 +290,7 @@ def set_fact(org_id, actor, entity_id, key, value, source=None, person_ref=None,
         db.session.add(fact)
         old, action = None, "create"
     else:
+        _require_admin_if_outbound(actor, fact)
         old, action = fact.value, "update"
         if old == text and not source and not confirm:
             return fact
@@ -287,6 +316,7 @@ def confirm_fact(org_id, actor, entity_id, key, source=None, person_ref=None):
     fact = _fact(org_id, entity.id, key, person_ref)
     if fact is None:
         raise NotFound("no such field to confirm")
+    _require_admin_if_outbound(actor, fact)
     if source:
         fact.source = source
     if not (fact.source and fact.source.strip()):
@@ -350,6 +380,8 @@ def _money(value):
         amount = Decimal(str(value)).quantize(Decimal("0.01"))
     except (InvalidOperation, ValueError):
         raise ValidationFailed("indemnity_limit must be a number")
+    if not amount.is_finite():
+        raise ValidationFailed("indemnity_limit must be a number")
     if amount < 0:
         raise ValidationFailed("indemnity_limit cannot be negative")
     return amount
@@ -378,7 +410,7 @@ def add_insurance(
     entity = _entity(org_id, entity_id)
     if cover_type not in COVER_TYPES:
         raise ValidationFailed(f"cover_type must be one of {', '.join(COVER_TYPES)}")
-    if not (insurer and insurer.strip()):
+    if not (isinstance(insurer, str) and insurer.strip()):
         raise ValidationFailed("insurer is required")
     if start_date and expiry_date and expiry_date < start_date:
         raise ValidationFailed("expiry_date is before start_date")
@@ -431,6 +463,7 @@ def set_insurance_visibility(org_id, actor, cover_id, visibility):
 def confirm_insurance(org_id, actor, cover_id, source=None):
     _require_edit(actor)
     cover = _cover(org_id, cover_id)
+    _require_admin_if_outbound(actor, cover)
     if source:
         cover.source = source
     if not (cover.source and cover.source.strip()):
