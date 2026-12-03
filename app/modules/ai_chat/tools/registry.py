@@ -2004,6 +2004,38 @@ TOOL_SCHEMAS.extend([
             "required": ["canvas_type", "canvas_id"],
         },
     ),
+    {
+        # Service-backed, not route-backed: a bearer token carries no browser
+        # session for an in-process route call, and the scope decides what
+        # the reader may see (see route_read_tools._get_supplier_profile).
+        "name": "get_supplier_profile",
+        "surfaces": ["mcp"],
+        "route": "company_profile.read_profile",
+        "fenced_fields": [],
+        "risk_class": "read",
+        "mutates": False,
+        "record_types_written": [],
+        "description": (
+            "Read the organisation's company profile as a supplier: confirmed, "
+            "dated facts about one legal entity (legal name, registration, VAT "
+            "status, address, turnover band), its people and its insurance "
+            "cover. A token with only mcp:read receives public facts; a token "
+            "with mcp:read:shared also receives shared facts. Private and "
+            "internal facts are never returned. Stale facts and expired "
+            "insurance are omitted. When the organisation has several legal "
+            "entities, legal_entity_id is required."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "legal_entity_id": {
+                    "type": "integer",
+                    "description": "The legal entity to read; required when the organisation has more than one",
+                },
+            },
+        },
+        "tier": "auto",
+    },
 ])
 
 # Index by name for O(1) lookup
