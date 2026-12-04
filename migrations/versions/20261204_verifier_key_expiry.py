@@ -9,7 +9,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "20261204_verifier_key_expiry"
-down_revision = "20261023_company_profile"
+down_revision = "20261115_motivation_retype"
 branch_labels = None
 depends_on = None
 
