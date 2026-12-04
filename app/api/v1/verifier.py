@@ -262,9 +262,8 @@ def claim_work_package():
         status=RequirementTask.CLAIMED,
         claimed_at=now,
     )
-    # The task is owned by the verifier organisation (the tenant that reads it),
-    # independent of which builder organisation's key performed the claim.
-    task.organization_id = _verifier_org_id()
+    # The task is owned by the key's organisation.
+    task.organization_id = g.current_org_id
     db.session.add(task)
     db.session.commit()
     logger.info("builder %s claimed requirement %s (task %s)", g.api_key.label, element.id, task.id)
