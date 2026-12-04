@@ -19,6 +19,39 @@
 
 ---
 
+## Page standard (MANDATORY, no bypass)
+
+Ruling of 4 Dec 2026 by the product owner: every page a person sees is a shadcn page, measured, and a page that is
+not may never be excused.
+
+**The standard** is the company's design library, [Flask-Basecoat](https://github.com/Anioko/flask-basecoat) on its
+`feat/shadcn-100-compliance` line: its macros, its build guide and its page check
+(`compliance/scripts/check_page.py`). The library is reused as it is, pinned to a commit. A part is never copied or
+rewritten by hand here; a fault found in the library is fixed in the library.
+
+**What a page must do**
+
+1. Name its nearest shadcn original (for a signed-in list, detail or dashboard page: `dashboard-01`) with
+   `<meta name="shadcn-nearest" content="...">` in the `head` block.
+2. Reuse that original's frame (sidebar, inset, site header) and change only the content.
+3. Lay out with the originals' layout recipes; wrapper elements carry layout and type classes only.
+4. Write every visible part with a library macro. Colours are theme tokens only.
+5. Pass the page check against its original at 100 percent: components, recipes, wrappers, colours, styles,
+   structure, density and frame.
+
+The pattern to copy for a signed-in page is the library's reference portfolio dashboard
+(`/examples/reference/portfolio`), which the page check reports as composed at 100 percent.
+
+**No bypass.** No skip marker, no exceptions list, no threshold below 100, no second design path. A diagram canvas
+or a chart is not an exception: it sits inside a conforming frame and uses the library's canvas and chart parts.
+Pages that existed before this ruling and do not yet pass are held in one counted list that only shrinks; a change
+may not add a page to it.
+
+**How this relates to the rest of this file.** The token, component and layout rules below describe the macros the
+product uses today. Where they and the page standard differ, the page standard is the target: a page is moved onto
+the library's macros and frame, and the rule below is retired with it. Do not add a new macro or layout pattern
+here; take the library's.
+
 ## Color Tokens (MANDATORY — never use raw Tailwind colors)
 
 All colors use CSS variables defined in `app/static/css/shadcn_tokens.css`. Reference them via Tailwind semantic classes only.
