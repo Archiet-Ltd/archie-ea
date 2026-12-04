@@ -33,6 +33,7 @@
             if (template) { list.appendChild(template.content.cloneNode(true)); template.remove(); }
         }
         list.hidden = !open;
+        list.classList.toggle('hidden', !open);
         item.setAttribute('data-open', open ? 'true' : 'false');
         button.setAttribute('aria-expanded', open ? 'true' : 'false');
         var chevron = button.querySelector('[data-nav-chevron]');
