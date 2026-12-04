@@ -41,6 +41,25 @@
         remember(button.getAttribute('data-nav-toggle'), open);
     }
 
+    function closeOtherLayers(openedItem) {
+        var openedButton = openedItem.querySelector('[data-nav-toggle]');
+        if (!openedButton) { return; }
+        var openedKey = openedButton.getAttribute('data-nav-toggle');
+        if (!openedKey || openedKey.indexOf('layer_') !== 0) { return; }
+        var allItems = document.querySelectorAll('[data-nav-item]');
+        for (var i = 0; i < allItems.length; i++) {
+            var item = allItems[i];
+            if (item === openedItem) { continue; }
+            var button = item.querySelector('[data-nav-toggle]');
+            if (!button) { continue; }
+            var key = button.getAttribute('data-nav-toggle');
+            if (!key || key.indexOf('layer_') !== 0) { continue; }
+            if (item.getAttribute('data-open') === 'true') {
+                setOpen(item, false);
+            }
+        }
+    }
+
     document.addEventListener('click', function (e) {
         var button = e.target.closest('[data-nav-toggle]');
         if (!button) { return; }
@@ -53,8 +72,13 @@
             // The icon rail has no room for sub-items: open the sidebar on this item.
             wrapper.fbToggle();
             setOpen(item, true);
+            closeOtherLayers(item);
             return;
         }
-        setOpen(item, item.getAttribute('data-open') !== 'true');
+        var willOpen = item.getAttribute('data-open') !== 'true';
+        if (willOpen) {
+            closeOtherLayers(item);
+        }
+        setOpen(item, willOpen);
     });
 })();
