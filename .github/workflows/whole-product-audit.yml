@@ -9,7 +9,7 @@ permissions:
 jobs:
   audit:
     name: Audit ${{ matrix.persona }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_LIGHT_RUNNER && fromJSON(vars.CI_LIGHT_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 360
     strategy:
       fail-fast: false

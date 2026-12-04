@@ -30,7 +30,7 @@ concurrency:
 jobs:
   watch:
     name: Is production actually working?
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_LIGHT_RUNNER && fromJSON(vars.CI_LIGHT_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 10
     env:
       # GitHub does not permit the secrets context directly in an if: clause.
@@ -60,7 +60,7 @@ jobs:
 
   adversarial:
     name: Adversarial probes (the sweep's findings, re-run)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_LIGHT_RUNNER && fromJSON(vars.CI_LIGHT_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 45
     # Weekly rather than daily: it walks the whole url_map several times over
     # per persona and takes minutes. The point is that a defect class the
