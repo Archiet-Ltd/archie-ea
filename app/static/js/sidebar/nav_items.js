@@ -60,7 +60,29 @@
         }
     }
 
+    function updateCollapseWrapper() {
+        var anyOpen = document.querySelector('[data-nav-toggle][aria-expanded="true"]');
+        var wrapper = document.querySelector('[data-nav-collapse-wrap]');
+        if (wrapper) {
+            wrapper.classList.toggle('hidden', !anyOpen);
+        }
+    }
+
     document.addEventListener('click', function (e) {
+        var collapseAll = e.target.closest('[data-nav-collapse-all]');
+        if (collapseAll) {
+            var openItems = document.querySelectorAll('[data-nav-item]');
+            for (var i = 0; i < openItems.length; i++) {
+                var item = openItems[i];
+                var button = item.querySelector('[data-nav-toggle]');
+                if (button && button.getAttribute('aria-expanded') === 'true') {
+                    setOpen(item, false);
+                }
+            }
+            updateCollapseWrapper();
+            return;
+        }
+
         var button = e.target.closest('[data-nav-toggle]');
         if (!button) { return; }
         var item = button.closest('[data-nav-item]');
@@ -73,6 +95,7 @@
             wrapper.fbToggle();
             setOpen(item, true);
             closeOtherLayers(item);
+            updateCollapseWrapper();
             return;
         }
         var willOpen = item.getAttribute('data-open') !== 'true';
@@ -80,5 +103,6 @@
             closeOtherLayers(item);
         }
         setOpen(item, willOpen);
+        updateCollapseWrapper();
     });
 })();
