@@ -605,6 +605,23 @@ def _item(user, link: NavLink, role: str, endpoint: str | None, current_entry: N
                        current=_here(chosen, endpoint, values), badge=number or None)
 
 
+def _enforce_single_open_layer(items: list[SidebarItem]) -> None:
+    """Ensure at most one model-layer group (key starting with 'layer_') is open.
+
+    If more than one is open, keep the one that is active (holds the current page)
+    if any; otherwise keep the first in sidebar order. Close the rest.
+    """
+    layer_items = [it for it in items if it.key.startswith('layer_') and it.open]
+    if len(layer_items) <= 1:
+        return
+    # Prefer the active one (holds the page being shown)
+    active_layers = [it for it in layer_items if it.active]
+    keep = active_layers[0] if active_layers else layer_items[0]
+    for it in layer_items:
+        if it is not keep:
+            it.open = False
+
+
 def sidebar_for(user, endpoint: str | None = None, values: dict | None = None,
                 remembered: dict | None = None) -> dict:
     """{"main", "work", "model", "secondary", "user_menu"} -> [SidebarItem] for this user.
@@ -619,13 +636,15 @@ def sidebar_for(user, endpoint: str | None = None, values: dict | None = None,
         built = (_item(user, link, role, endpoint, current_entry, values, remembered) for link in links)
         return [i for i in built if i]
 
-    return {
+    result = {
         "main": build(TOP),
         "work": build(WORK),
         "model": build(MODEL),
         "secondary": build(SECONDARY),
         "user_menu": build(USER_MENU),
     }
+    _enforce_single_open_layer(result["model"])
+    return result
 
 
 def remembered_cookie_name(user) -> str:

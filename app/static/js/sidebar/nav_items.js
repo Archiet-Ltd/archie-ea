@@ -33,6 +33,7 @@
             if (template) { list.appendChild(template.content.cloneNode(true)); template.remove(); }
         }
         list.hidden = !open;
+        list.classList.toggle('hidden', !open);
         item.setAttribute('data-open', open ? 'true' : 'false');
         button.setAttribute('aria-expanded', open ? 'true' : 'false');
         var chevron = button.querySelector('[data-nav-chevron]');
@@ -40,7 +41,48 @@
         remember(button.getAttribute('data-nav-toggle'), open);
     }
 
+    function closeOtherLayers(openedItem) {
+        var openedButton = openedItem.querySelector('[data-nav-toggle]');
+        if (!openedButton) { return; }
+        var openedKey = openedButton.getAttribute('data-nav-toggle');
+        if (!openedKey || openedKey.indexOf('layer_') !== 0) { return; }
+        var allItems = document.querySelectorAll('[data-nav-item]');
+        for (var i = 0; i < allItems.length; i++) {
+            var item = allItems[i];
+            if (item === openedItem) { continue; }
+            var button = item.querySelector('[data-nav-toggle]');
+            if (!button) { continue; }
+            var key = button.getAttribute('data-nav-toggle');
+            if (!key || key.indexOf('layer_') !== 0) { continue; }
+            if (item.getAttribute('data-open') === 'true') {
+                setOpen(item, false);
+            }
+        }
+    }
+
+    function updateCollapseWrapper() {
+        var anyOpen = document.querySelector('[data-nav-toggle][aria-expanded="true"]');
+        var wrapper = document.querySelector('[data-nav-collapse-wrap]');
+        if (wrapper) {
+            wrapper.classList.toggle('hidden', !anyOpen);
+        }
+    }
+
     document.addEventListener('click', function (e) {
+        var collapseAll = e.target.closest('[data-nav-collapse-all]');
+        if (collapseAll) {
+            var openItems = document.querySelectorAll('[data-nav-item]');
+            for (var i = 0; i < openItems.length; i++) {
+                var item = openItems[i];
+                var button = item.querySelector('[data-nav-toggle]');
+                if (button && button.getAttribute('aria-expanded') === 'true') {
+                    setOpen(item, false);
+                }
+            }
+            updateCollapseWrapper();
+            return;
+        }
+
         var button = e.target.closest('[data-nav-toggle]');
         if (!button) { return; }
         var item = button.closest('[data-nav-item]');
@@ -52,8 +94,15 @@
             // The icon rail has no room for sub-items: open the sidebar on this item.
             wrapper.fbToggle();
             setOpen(item, true);
+            closeOtherLayers(item);
+            updateCollapseWrapper();
             return;
         }
-        setOpen(item, item.getAttribute('data-open') !== 'true');
+        var willOpen = item.getAttribute('data-open') !== 'true';
+        if (willOpen) {
+            closeOtherLayers(item);
+        }
+        setOpen(item, willOpen);
+        updateCollapseWrapper();
     });
 })();
