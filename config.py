@@ -102,6 +102,19 @@ else:
     print("WARNING: No LLM API keys found in environment!")
 
 
+def _parse_verifier_org_id(raw):
+    """Return a canonical positive whole number, or None.
+
+    Valid input is ASCII digits only, with no sign, spaces, leading zero, or
+    decimal/exponent notation, and value at least 1.
+    """
+    if not isinstance(raw, str) or not raw or raw[0] == "0":
+        return None
+    if any(ch < "0" or ch > "9" for ch in raw):
+        return None
+    return int(raw)
+
+
 class Config:
     # Sign-up bot checks (app/services/signup_guard.py): a signed form stamp must be at least this old.
     SIGNUP_FORM_TOKEN_REQUIRED = True
@@ -264,6 +277,13 @@ class Config:
     # MCP_ENABLED is true and this is empty, so a misconfigured deploy fails
     # loudly instead of quietly serving relative or wrong-host metadata.
     PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
+    # CW-6: the organisation that owns the keyed verifier write path. Read from
+    # the environment only — there is no built-in organisation number. Only a
+    # canonical positive whole number is accepted; anything else becomes None,
+    # and every keyed route then answers 403 (the write path is not configured).
+    IFIOK_VERIFIER_ORG_ID = _parse_verifier_org_id(
+        os.environ.get("IFIOK_VERIFIER_ORG_ID")
+    )
     # Additional origins the OAuth/MCP/connector surfaces also answer on.
     # Comma-separated list (e.g. "https://entelim.org,https://www.entelim.org").
     # Each alias must include scheme and host exactly. The request's origin is

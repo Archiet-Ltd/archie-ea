@@ -72,19 +72,26 @@ def register_cli_commands(app):
 
     @app.cli.command("issue-verifier-key")
     def issue_verifier_key():
-        """Issue the verifier API key (ENT-V) for the Ifiok organisation.
+        """Issue the verifier API key (ENT-V) for the configured organisation.
 
         Prints the secret EXACTLY ONCE, to the operator running this command. The
         secret is never stored (only its SHA-256 hash) and cannot be recovered;
         give it to the verifier over a secure channel and do not log or paste it.
-        The organisation is IFIOK_VERIFIER_ORG_ID (default 68).
+        The organisation is IFIOK_VERIFIER_ORG_ID from the environment; there
+        is no built-in organisation number. If it is unset, zero, or negative the
+        command refuses.
         """
         import click
         from flask import current_app
 
         from app.models.verifier_api_key import VerifierApiKey
 
-        org_id = current_app.config.get("IFIOK_VERIFIER_ORG_ID", 68)
+        org_id = current_app.config.get("IFIOK_VERIFIER_ORG_ID")
+        if org_id is None or org_id <= 0:
+            raise click.ClickException(
+                "The verifier write path is not configured: "
+                "set IFIOK_VERIFIER_ORG_ID to a whole number."
+            )
         key, secret = VerifierApiKey.issue(organization_id=org_id, label="ifiok-verifier")
         db.session.add(key)
         db.session.commit()
