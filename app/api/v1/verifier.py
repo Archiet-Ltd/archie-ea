@@ -26,6 +26,20 @@ IFIOK_ORG_ID = 68
 VERIFIER_SCOPE = "verifier:write"
 BUILDER_SCOPE = "builder:claim"
 
+ALLOWED_RELATIONSHIP_KINDS = {
+    "association",
+    "composition",
+    "aggregation",
+    "assignment",
+    "realization",
+    "serving",
+    "access",
+    "influence",
+    "trigger",
+    "flow",
+    "specialization",
+}
+
 verifier_bp = Blueprint("verifier", __name__)
 
 
@@ -100,6 +114,33 @@ def _requirement_json(element):
     }
 
 
+def _gap_json(element):
+    return {
+        "id": element.id,
+        "name": element.name,
+        "description": element.description,
+        "type": element.type,
+        "layer": element.layer,
+        "status": element.status,
+        "source_kind": element.source_kind,
+        "source_ref": element.source_ref,
+        "source_label": element.source_label,
+    }
+
+
+def _link_json(relationship):
+    data = {
+        "id": relationship.id,
+        "source_id": relationship.source_id,
+        "target_id": relationship.target_id,
+        "relationship_type": relationship.type,
+        "description": relationship.description,
+    }
+    if hasattr(relationship, "organization_id"):
+        data["organization_id"] = relationship.organization_id
+    return data
+
+
 @verifier_bp.route("/requirements", methods=["POST"])
 @api_key_auth
 @require_scope(VERIFIER_SCOPE)
@@ -151,7 +192,7 @@ def post_requirement():
 @require_verifier_org
 def list_requirements():
     """List Requirement elements in the key's organisation."""
-    from app.models.models import ArchiMateElement
+    from app.models.archimate_core import ArchiMateElement
 
     elements = (
         ArchiMateElement.query.filter_by(
@@ -164,13 +205,135 @@ def list_requirements():
     return success_response([_requirement_json(e) for e in elements])
 
 
+@verifier_bp.route("/gaps", methods=["POST"])
+@api_key_auth
+@require_scope(VERIFIER_SCOPE)
+@require_verifier_org
+def post_gap():
+    """Store a verifier-posted Gap in the motivation layer."""
+    from app.services.archimate_backbone import create_backbone_element
+
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    if not name:
+        return validation_error_response({"name": "a gap name is required"})
+
+    element = create_backbone_element(
+        element_type="Gap",
+        layer="motivation",
+        name=name[:500],
+        description=data.get("description") or name,
+        organization_id=g.current_org_id,
+    )
+    element.status = "Proposed"
+    element.source_kind = "assistant"
+    element.source_ref = str(data.get("source_ref") or g.api_key.label)
+    element.source_label = g.api_key.label
+    db.session.commit()
+
+    logger.info("verifier posted Gap id=%s org=%s", element.id, g.current_org_id)
+    return success_response(_gap_json(element), status_code=201)
+
+
+@verifier_bp.route("/gaps", methods=["GET"])
+@api_key_auth
+@require_scope(VERIFIER_SCOPE)
+@require_verifier_org
+def list_gaps():
+    """List Gap elements in the key's organisation."""
+    from app.models.archimate_core import ArchiMateElement
+
+    elements = (
+        ArchiMateElement.query.filter_by(
+            type="Gap", organization_id=g.current_org_id
+        )
+        .order_by(ArchiMateElement.id.desc())
+        .limit(500)
+        .all()
+    )
+    return success_response([_gap_json(e) for e in elements])
+
+
+@verifier_bp.route("/links", methods=["POST"])
+@api_key_auth
+@require_scope(VERIFIER_SCOPE)
+@require_verifier_org
+def post_link():
+    """Create a relationship between two elements in the key's organisation."""
+    from app.models.archimate_core import ArchiMateElement, ArchiMateRelationship
+
+    data = request.get_json(silent=True) or {}
+    source_id = data.get("source_id")
+    target_id = data.get("target_id")
+    if source_id is None or target_id is None:
+        return validation_error_response(
+            {"source_id": "required", "target_id": "required"}
+        )
+
+    try:
+        source_id = int(source_id)
+        target_id = int(target_id)
+    except (TypeError, ValueError):
+        return validation_error_response(
+            {"source_id": "must be an integer", "target_id": "must be an integer"}
+        )
+
+    kind = (data.get("kind") or data.get("relationship_type") or "association").strip()
+    if kind not in ALLOWED_RELATIONSHIP_KINDS:
+        return validation_error_response(
+            {"kind": f"must be one of {sorted(ALLOWED_RELATIONSHIP_KINDS)}"}
+        )
+
+    if source_id == target_id:
+        return validation_error_response(
+            {"target_id": "source and target must be different elements"}
+        )
+
+    source = ArchiMateElement.query.filter_by(
+        id=source_id, organization_id=g.current_org_id
+    ).first()
+    if source is None:
+        return not_found_response("Source element")
+
+    target = ArchiMateElement.query.filter_by(
+        id=target_id, organization_id=g.current_org_id
+    ).first()
+    if target is None:
+        return not_found_response("Target element")
+
+    existing = ArchiMateRelationship.query.filter_by(
+        source_id=source_id, target_id=target_id, type=kind
+    ).first()
+    if existing is not None:
+        return success_response(_link_json(existing), status_code=200)
+
+    relationship = ArchiMateRelationship(
+        source_id=source_id,
+        target_id=target_id,
+        type=kind,
+        description=data.get("description"),
+    )
+    db.session.add(relationship)
+    db.session.commit()
+
+    logger.info(
+        "verifier posted link id=%s source=%s target=%s kind=%s org=%s",
+        relationship.id,
+        source_id,
+        target_id,
+        kind,
+        g.current_org_id,
+    )
+    return success_response(_link_json(relationship), status_code=201)
+
+
 @verifier_bp.route("/verdicts", methods=["POST"])
 @api_key_auth
 @require_scope(VERIFIER_SCOPE)
 @require_verifier_org
 def post_verdict():
     """Record the verifier's verdict (Verified|Failed) on a requirement."""
-    from app.models.models import ArchiMateElement
+    from app.models.archimate_core import ArchiMateElement
     from app.models.verdict import Verdict
 
     data = request.get_json(silent=True) or {}
@@ -236,7 +399,7 @@ def post_verdict():
 @require_verifier_org
 def claim_work_package():
     """A builder identity claims a Confirmed requirement."""
-    from app.models.models import ArchiMateElement
+    from app.models.archimate_core import ArchiMateElement
     from app.models.requirement_task import RequirementTask
 
     data = request.get_json(silent=True) or {}
@@ -285,7 +448,7 @@ def claim_work_package():
 @require_verifier_org
 def deliver_work_package(task_id):
     """A builder reports a delivery; only the claiming key may deliver."""
-    from app.models.models import ArchiMateElement
+    from app.models.archimate_core import ArchiMateElement
     from app.models.requirement_task import RequirementTask
 
     task = RequirementTask.query.filter_by(
