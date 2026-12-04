@@ -60,8 +60,14 @@ def _issue_builder(db_session, org_id, scopes=BUILDER_SCOPE, label="test-builder
 
 
 def _verifier_org_id():
-    """The organisation that owns verifier tasks (falls back to the key's org)."""
-    return current_app.config.get("IFIOK_VERIFIER_ORG_ID", g.current_org_id)
+    """The organisation that owns verifier tasks.
+
+    Read from ``IFIOK_VERIFIER_ORG_ID`` in app config; there is no built-in
+    organisation number and no fallback to a literal. When the setting is None
+    the write path is not configured, but ``require_verifier_org`` has already
+    rejected the request with 403 before any handler runs.
+    """
+    return current_app.config.get("IFIOK_VERIFIER_ORG_ID")
 
 
 def _requirement_verified(element):

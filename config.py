@@ -264,6 +264,19 @@ class Config:
     # MCP_ENABLED is true and this is empty, so a misconfigured deploy fails
     # loudly instead of quietly serving relative or wrong-host metadata.
     PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
+    # CW-6: the organisation that owns the keyed verifier write path. Read from
+    # the environment only — there is no built-in organisation number. A value
+    # that is absent or not a whole number becomes None, and every keyed route
+    # then answers 403 (the write path is not configured).
+    _IFIOK_VERIFIER_ORG_ID_RAW = os.environ.get("IFIOK_VERIFIER_ORG_ID")
+    try:
+        IFIOK_VERIFIER_ORG_ID = (
+            int(_IFIOK_VERIFIER_ORG_ID_RAW)
+            if _IFIOK_VERIFIER_ORG_ID_RAW is not None
+            else None
+        )
+    except (TypeError, ValueError):
+        IFIOK_VERIFIER_ORG_ID = None
     # Additional origins the OAuth/MCP/connector surfaces also answer on.
     # Comma-separated list (e.g. "https://entelim.org,https://www.entelim.org").
     # Each alias must include scheme and host exactly. The request's origin is
