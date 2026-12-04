@@ -78,7 +78,8 @@ def register_cli_commands(app):
         secret is never stored (only its SHA-256 hash) and cannot be recovered;
         give it to the verifier over a secure channel and do not log or paste it.
         The organisation is IFIOK_VERIFIER_ORG_ID from the environment; there
-        is no built-in organisation number. If it is unset the command refuses.
+        is no built-in organisation number. If it is unset, zero, or negative the
+        command refuses.
         """
         import click
         from flask import current_app
@@ -86,7 +87,7 @@ def register_cli_commands(app):
         from app.models.verifier_api_key import VerifierApiKey
 
         org_id = current_app.config.get("IFIOK_VERIFIER_ORG_ID")
-        if org_id is None:
+        if org_id is None or org_id <= 0:
             raise click.ClickException(
                 "The verifier write path is not configured: "
                 "set IFIOK_VERIFIER_ORG_ID to a whole number."

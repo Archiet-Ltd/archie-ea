@@ -171,16 +171,16 @@ def require_verifier_org(f):
     """Reject any key not bound to the configured verifier organisation.
 
     The expected org is ``IFIOK_VERIFIER_ORG_ID`` in app config. There is no
-    built-in organisation number: when the setting is absent (None) the write
-    path is not configured and every keyed route answers 403. Otherwise every key
-    whose organisation is not the configured one is rejected with 403, without
-    exception.
+    built-in organisation number: when the setting is absent, zero, or negative
+    the write path is not configured and every keyed route answers 403.
+    Otherwise every key whose organisation is not the configured one is rejected
+    with 403, without exception.
     """
 
     @wraps(f)
     def wrapper(*args, **kwargs):
         expected = current_app.config.get("IFIOK_VERIFIER_ORG_ID")
-        if expected is None:
+        if expected is None or expected <= 0:
             return _forbidden("The verifier write path is not configured")
         if getattr(g, "current_org_id", None) != expected:
             return _forbidden(
