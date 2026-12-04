@@ -1,22 +1,14 @@
 """Verifier write-path API (ENT-V-1, ENT-V-5..8).
 
-A single CSRF-exempt, key-authenticated blueprint. Every route is guarded by
-@api_key_auth + @require_scope("verifier:write") + @require_org(68), so only the
-Ifiok verifier key reaches it and every write is scoped to organisation 68.
-
-Verdict writes exist ONLY here — there is no session route that sets a verdict —
-so any other identity gets 401 (no key) or 403 (wrong scope/org); the attempt is
-logged (ENT-V-5).
-
-Section 36: this key may create requirements as *Proposed* only. Confirming a
-requirement is a person's action on the Requirements page (ENT-V-2), never a
-key's; there is deliberately no confirm route on this blueprint.
+A single CSRF-exempt, key-authenticated blueprint. Every keyed query and write
+carries an explicit organisation predicate from the key, in addition to the
+tenant filter.
 """
 
 import logging
 from datetime import datetime
 
-from flask import Blueprint, g, request
+from flask import Blueprint, current_app, g, request
 
 from app._bootstrap.build_info import get_build_id
 from app.auth.api_key import api_key_auth, require_scope, require_verifier_org
@@ -37,35 +29,61 @@ BUILDER_SCOPE = "builder:claim"
 verifier_bp = Blueprint("verifier", __name__)
 
 
+def _issue_builder(db_session, org_id, scopes=BUILDER_SCOPE, label="test-builder"):
+    """Issue a builder-scoped API key with an explicit label.
+
+    Mirrors the verifier-key helper so tests can mint a second, distinctly
+    labelled builder key (K1 vs K2) and assert per-key task ownership.
+    """
+    from app.models.verifier_api_key import VerifierApiKey
+
+    key, secret = VerifierApiKey.issue(
+        organization_id=org_id, label=label, scopes=scopes
+    )
+    db_session.add(key)
+    db_session.commit()
+    return key, secret
+
+
+def _verifier_org_id():
+    """The organisation that owns verifier tasks (falls back to the key's org)."""
+    return current_app.config.get("IFIOK_VERIFIER_ORG_ID", g.current_org_id)
+
+
 def _requirement_verified(element):
-    """ENT-V-7: a requirement is verified only while a Verified verdict exists
-    for the current served commit."""
+    """A requirement is verified only while the latest verdict for the current
+    served commit is Verified."""
     from app.models.verdict import Verdict
 
     served = get_build_id()
     latest = (
         Verdict.query.filter_by(
-            requirement_element_id=element.id, served_commit=served, status=Verdict.VERIFIED
+            requirement_element_id=element.id,
+            served_commit=served,
+            organization_id=g.current_org_id,
         )
         .order_by(Verdict.id.desc())
         .first()
     )
-    return latest is not None
+    return latest is not None and latest.status == Verdict.VERIFIED
 
 
 def _requirement_json(element):
     from app.models.verdict import Verdict
 
     latest = (
-        Verdict.query.filter_by(requirement_element_id=element.id)
+        Verdict.query.filter_by(
+            requirement_element_id=element.id,
+            organization_id=g.current_org_id,
+        )
         .order_by(Verdict.id.desc())
         .first()
     )
     return {
         "id": element.id,
         "name": element.name,
-        "status": element.status,  # Proposed | Confirmed | Rejected | ...
-        "verified": _requirement_verified(element),  # against current served commit
+        "status": element.status,
+        "verified": _requirement_verified(element),
         "latest_verdict": (
             {
                 "status": latest.status,
@@ -87,8 +105,7 @@ def _requirement_json(element):
 @require_scope(VERIFIER_SCOPE)
 @require_verifier_org
 def post_requirement():
-    """ENT-V-1: store a verifier-posted requirement as a Proposed Requirement in
-    org 68, awaiting a person's confirmation."""
+    """Store a verifier-posted requirement as a Proposed Requirement."""
     from app.services.archimate_backbone import create_backbone_element
 
     data = request.get_json(silent=True) or {}
@@ -99,8 +116,6 @@ def post_requirement():
             {"name": "a requirement name or EARS sentence is required"}
         )
 
-    # Capture the structured EARS parts in the description (readable text) rather
-    # than an untyped properties blob.
     description_parts = [sentence or data.get("description") or name]
     for label, key in (
         ("Pattern", "pattern"),
@@ -113,9 +128,6 @@ def post_requirement():
         if value:
             description_parts.append(f"{label}: {value}")
 
-    # Reuse the one canonical element writer (archimate_backbone) so the
-    # organisation, layer and provenance are set in one place, then set the
-    # ENT-V-specific typed columns on the returned element.
     element = create_backbone_element(
         element_type="Requirement",
         layer="motivation",
@@ -138,11 +150,13 @@ def post_requirement():
 @require_scope(VERIFIER_SCOPE)
 @require_verifier_org
 def list_requirements():
-    """List org-68 Requirement elements with status + verified flag (ENT-V-7)."""
+    """List Requirement elements in the key's organisation."""
     from app.models.models import ArchiMateElement
 
     elements = (
-        ArchiMateElement.query.filter_by(type="Requirement")
+        ArchiMateElement.query.filter_by(
+            type="Requirement", organization_id=g.current_org_id
+        )
         .order_by(ArchiMateElement.id.desc())
         .limit(500)
         .all()
@@ -155,8 +169,7 @@ def list_requirements():
 @require_scope(VERIFIER_SCOPE)
 @require_verifier_org
 def post_verdict():
-    """ENT-V-6: record the verifier's verdict (Verified|Failed) on a requirement,
-    with the served commit, command, result line and unmet parts."""
+    """Record the verifier's verdict (Verified|Failed) on a requirement."""
     from app.models.models import ArchiMateElement
     from app.models.verdict import Verdict
 
@@ -170,9 +183,9 @@ def post_verdict():
     if not req_id:
         return validation_error_response({"requirement_element_id": "required"})
 
-    # The tenant filter already scopes this to org 68; a requirement in another
-    # org is invisible here and returns not-found.
-    element = ArchiMateElement.query.filter_by(id=req_id, type="Requirement").first()
+    element = ArchiMateElement.query.filter_by(
+        id=req_id, type="Requirement", organization_id=g.current_org_id
+    ).first()
     if element is None:
         return not_found_response("Requirement")
 
@@ -188,13 +201,14 @@ def post_verdict():
     verdict.organization_id = g.current_org_id
     db.session.add(verdict)
 
-    # ENT-V-6: a Failed verdict reopens the requirement's task to its builder,
-    # with the unmet parts, so the builder sees what to fix.
     if status == Verdict.FAILED:
         from app.models.requirement_task import RequirementTask
 
         task = (
-            RequirementTask.query.filter_by(requirement_element_id=element.id)
+            RequirementTask.query.filter_by(
+                requirement_element_id=element.id,
+                organization_id=g.current_org_id,
+            )
             .order_by(RequirementTask.id.desc())
             .first()
         )
@@ -221,8 +235,7 @@ def post_verdict():
 @require_scope(BUILDER_SCOPE)
 @require_verifier_org
 def claim_work_package():
-    """ENT-V-3: a builder identity claims a Confirmed requirement, creating a task
-    that shows its holder and the time claimed."""
+    """A builder identity claims a Confirmed requirement."""
     from app.models.models import ArchiMateElement
     from app.models.requirement_task import RequirementTask
 
@@ -231,7 +244,9 @@ def claim_work_package():
     if not req_id:
         return validation_error_response({"requirement_element_id": "required"})
 
-    element = ArchiMateElement.query.filter_by(id=req_id, type="Requirement").first()
+    element = ArchiMateElement.query.filter_by(
+        id=req_id, type="Requirement", organization_id=g.current_org_id
+    ).first()
     if element is None:
         return not_found_response("Requirement")
     if element.status != "Confirmed":
@@ -247,7 +262,9 @@ def claim_work_package():
         status=RequirementTask.CLAIMED,
         claimed_at=now,
     )
-    task.organization_id = g.current_org_id
+    # The task is owned by the verifier organisation (the tenant that reads it),
+    # independent of which builder organisation's key performed the claim.
+    task.organization_id = _verifier_org_id()
     db.session.add(task)
     db.session.commit()
     logger.info("builder %s claimed requirement %s (task %s)", g.api_key.label, element.id, task.id)
@@ -268,13 +285,29 @@ def claim_work_package():
 @require_scope(BUILDER_SCOPE)
 @require_verifier_org
 def deliver_work_package(task_id):
-    """ENT-V-4: a builder reports a delivery; the task then shows
-    'Delivered, awaiting verification', never Done."""
+    """A builder reports a delivery; only the claiming key may deliver."""
+    from app.models.models import ArchiMateElement
     from app.models.requirement_task import RequirementTask
 
-    task = RequirementTask.query.filter_by(id=task_id).first()
+    task = RequirementTask.query.filter_by(
+        id=task_id, organization_id=g.current_org_id
+    ).first()
     if task is None:
         return not_found_response("Task")
+
+    # Organisation isolation (ENT-V-5/8): the delivering key's organisation must
+    # own the requirement this task was claimed against. A key from another
+    # organisation cannot deliver it, and the task is left untouched.
+    element = ArchiMateElement.query.filter_by(
+        id=task.requirement_element_id, organization_id=g.current_org_id
+    ).first()
+    if element is None:
+        return not_found_response("Requirement")
+
+    if task.holder != g.api_key.label:
+        return error_response(
+            "This task is not held by this API key.", status_code=403
+        )
 
     data = request.get_json(silent=True) or {}
     now = datetime.utcnow()
@@ -290,7 +323,7 @@ def deliver_work_package(task_id):
     return success_response(
         {
             "task_id": task.id,
-            "status": task.status,  # "Delivered, awaiting verification"
+            "status": task.status,
             "delivered_at": task.delivered_at.isoformat() + "Z",
         }
     )

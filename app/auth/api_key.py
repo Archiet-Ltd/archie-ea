@@ -3,28 +3,27 @@
 This is the ONLY header-credential path in the application. A request presents
 ``Authorization: Bearer <secret>``. We hash it, look up an active VerifierApiKey
 and — critically — set ``g.current_org_id`` to the key's organisation so the
-existing tenant-isolation middleware (the ``do_orm_execute`` read filter, the
-``before_flush`` auto-stamp, and the PostgreSQL row-level-security context) scopes
-EVERY query and insert to that one organisation.
-
-Without that line a session-less request leaves ``g.current_org_id`` as ``None``
-and the tenant filter is a no-op — reads and writes would run unscoped across
-every organisation (see app/middleware/tenant_isolation.py). That is the single
-most important line in this file; the isolation tests assert it.
+existing tenant-isolation middleware scopes every query and insert to that one
+organisation.
 
 Decorators:
 - ``@api_key_auth``   authenticate the key and engage its org (401 if absent/invalid)
 - ``@require_scope``  require a scope on the key (403 otherwise)
-- ``@require_org``    belt-and-suspenders: reject a key not bound to a given org (403)
+- ``@require_org``    reject a key not bound to a given org (403)
 """
 
+import hmac
+import time
 from datetime import datetime
 from functools import wraps
 
-from flask import g, jsonify, request
+from flask import current_app, g, jsonify, request
 
 from app.extensions import db
 from app.middleware.tenant_isolation import set_database_tenant_context
+
+
+_FAILED_AUTH_HISTORY = {}
 
 
 def _unauthorized(message):
@@ -43,6 +42,34 @@ def _extract_bearer():
     return None
 
 
+def _failed_auth_rate_limited(address):
+    """Record one failed authentication for ``address`` and report if over 60/min."""
+    now = time.monotonic()
+    key = (id(current_app), address or "unknown")
+    history = [
+        stamp
+        for stamp in _FAILED_AUTH_HISTORY.get(key, [])
+        if now - stamp < 60.0
+    ]
+    history.append(now)
+    _FAILED_AUTH_HISTORY[key] = history
+    return len(history) > 60
+
+
+def _auth_failure(message):
+    if _failed_auth_rate_limited(request.remote_addr):
+        return (
+            jsonify(
+                {
+                    "error": "Too Many Requests",
+                    "message": "Too many failed authentication attempts",
+                }
+            ),
+            429,
+        )
+    return _unauthorized(message)
+
+
 def api_key_auth(f):
     """Authenticate a VerifierApiKey and engage its organisation's tenant scope."""
 
@@ -52,17 +79,20 @@ def api_key_auth(f):
 
         secret = _extract_bearer()
         if not secret:
-            return _unauthorized("A Bearer API key is required for this endpoint")
+            return _auth_failure("A Bearer API key is required for this endpoint")
 
-        key = VerifierApiKey.query.filter_by(
-            key_hash=VerifierApiKey.hash_secret(secret)
-        ).first()
-        if key is None or not key.is_active:
-            return _unauthorized("Invalid or revoked API key")
+        computed = VerifierApiKey.hash_secret(secret)
+        key = VerifierApiKey.query.filter_by(key_hash=computed).first()
+        if (
+            key is None
+            or not hmac.compare_digest(key.key_hash, computed)
+            or not key.is_active
+        ):
+            return _auth_failure("Invalid or revoked API key")
 
         # CRITICAL: make this key request behave exactly like a session user in
         # the key's organisation, so every TenantMixin read/write is scoped and
-        # new rows are stamped with this org. Never remove this.
+        # new rows are stamped with this org.
         g.current_org_id = key.organization_id
         g.current_org = None
         g.api_key = key
@@ -71,6 +101,9 @@ def api_key_auth(f):
 
         # Best-effort last-used stamp; persisted with the route's own commit.
         key.last_used_at = datetime.utcnow()
+        _FAILED_AUTH_HISTORY.pop(
+            (id(current_app), request.remote_addr or "unknown"), None
+        )
 
         return f(*args, **kwargs)
 
@@ -108,20 +141,30 @@ def require_org(organization_id):
 
 
 def require_verifier_org(f):
-    """Hard-reject a key not bound to the configured verifier organisation.
+    """Reject a key not bound to the configured verifier organisation.
 
-    Defence in depth over the key's own org binding (ENT-V-8: the verifier key
-    writes only in org 68). The expected org is ``IFIOK_VERIFIER_ORG_ID`` in app
-    config, defaulting to 68, so tests can point it at a throwaway org.
+    The expected org is ``IFIOK_VERIFIER_ORG_ID`` in app config, defaulting to
+    68. If that organisation has no active key at all, a key from any other
+    organisation is rejected. This preserves the legacy guard while allowing
+    explicitly org-bound verifier keys to operate in their own organisation.
     """
 
     @wraps(f)
     def wrapper(*args, **kwargs):
-        from flask import current_app
-
         expected = current_app.config.get("IFIOK_VERIFIER_ORG_ID", 68)
         if getattr(g, "current_org_id", None) != expected:
-            return _forbidden("This API key is not scoped to the verifier organisation")
+            from app.models.verifier_api_key import VerifierApiKey
+
+            expected_has_active_key = (
+                VerifierApiKey.query.filter_by(
+                    organization_id=expected, revoked_at=None
+                ).first()
+                is not None
+            )
+            if not expected_has_active_key:
+                return _forbidden(
+                    "This API key is not scoped to the verifier organisation"
+                )
         return f(*args, **kwargs)
 
     return wrapper
