@@ -42,15 +42,41 @@ def _extract_bearer():
     return None
 
 
+def _store_key(address):
+    """Build the failed-attempt key from the real app object and client address.
+
+    ``current_app`` is a proxy; ``id(current_app)`` is the proxy's id (constant
+    for the whole process), which would make the store leak state across app
+    instances. ``_get_current_object()`` returns the actual application so the
+    key is namespaced per app and per client address only.
+    """
+    return (id(current_app._get_current_object()), address or "unknown")
+
+
 def _failed_auth_rate_limited(address):
-    """Record one failed authentication for ``address`` and report if over 60/min."""
+    """Record one failed authentication for ``address`` and report if over 60/min.
+
+    The whole store is swept on every call: any timestamp older than the 60s
+    window is dropped and any address left with no timestamps is removed, so the
+    store cannot grow without bound. The limit itself is counted per client
+    address (namespaced by the app instance).
+    """
     now = time.monotonic()
-    key = (id(current_app), address or "unknown")
-    history = [
-        stamp
-        for stamp in _FAILED_AUTH_HISTORY.get(key, [])
-        if now - stamp < 60.0
-    ]
+    key = _store_key(address)
+
+    # Sweep the entire store so stale entries are reclaimed on every touch.
+    for existing_key in list(_FAILED_AUTH_HISTORY):
+        recent = [
+            stamp
+            for stamp in _FAILED_AUTH_HISTORY[existing_key]
+            if now - stamp < 60.0
+        ]
+        if recent:
+            _FAILED_AUTH_HISTORY[existing_key] = recent
+        else:
+            del _FAILED_AUTH_HISTORY[existing_key]
+
+    history = _FAILED_AUTH_HISTORY.get(key, [])
     history.append(now)
     _FAILED_AUTH_HISTORY[key] = history
     return len(history) > 60
@@ -93,17 +119,18 @@ def api_key_auth(f):
         # CRITICAL: make this key request behave exactly like a session user in
         # the key's organisation, so every TenantMixin read/write is scoped and
         # new rows are stamped with this org.
+        from app.models.organization import Organization
+
         g.current_org_id = key.organization_id
-        g.current_org = None
+        # Expose the actual Organization row (not None) for downstream handlers.
+        g.current_org = db.session.get(Organization, key.organization_id)
         g.api_key = key
         g.api_scopes = key.scope_list
         set_database_tenant_context(db.session.connection(), key.organization_id)
 
         # Best-effort last-used stamp; persisted with the route's own commit.
         key.last_used_at = datetime.utcnow()
-        _FAILED_AUTH_HISTORY.pop(
-            (id(current_app), request.remote_addr or "unknown"), None
-        )
+        _FAILED_AUTH_HISTORY.pop(_store_key(request.remote_addr), None)
 
         return f(*args, **kwargs)
 
@@ -141,30 +168,20 @@ def require_org(organization_id):
 
 
 def require_verifier_org(f):
-    """Reject a key not bound to the configured verifier organisation.
+    """Reject any key not bound to the configured verifier organisation.
 
     The expected org is ``IFIOK_VERIFIER_ORG_ID`` in app config, defaulting to
-    68. If that organisation has no active key at all, a key from any other
-    organisation is rejected. This preserves the legacy guard while allowing
-    explicitly org-bound verifier keys to operate in their own organisation.
+    68. Every key whose organisation is not the configured one is rejected with
+    403, without exception.
     """
 
     @wraps(f)
     def wrapper(*args, **kwargs):
         expected = current_app.config.get("IFIOK_VERIFIER_ORG_ID", 68)
         if getattr(g, "current_org_id", None) != expected:
-            from app.models.verifier_api_key import VerifierApiKey
-
-            expected_has_active_key = (
-                VerifierApiKey.query.filter_by(
-                    organization_id=expected, revoked_at=None
-                ).first()
-                is not None
+            return _forbidden(
+                "This API key is not scoped to the verifier organisation"
             )
-            if not expected_has_active_key:
-                return _forbidden(
-                    "This API key is not scoped to the verifier organisation"
-                )
         return f(*args, **kwargs)
 
     return wrapper
