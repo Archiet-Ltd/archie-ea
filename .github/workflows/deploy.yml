@@ -64,7 +64,7 @@ defaults:
 jobs:
   preflight:
     name: Pre-flight checks (no secrets)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_LIGHT_RUNNER && fromJSON(vars.CI_LIGHT_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -85,7 +85,7 @@ jobs:
   deploy:
     name: Deploy to production (reviewer approval required)
     needs: preflight
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_LIGHT_RUNNER && fromJSON(vars.CI_LIGHT_RUNNER) || 'ubuntu-24.04' }}
     # The baseline and dry-run steps are stopped after 25 minutes, the deploy step
     # after 65, plus setup and the public-page check. A run cut off part-way
     # through a deploy leaves the droplet mid-deploy, so this is a ceiling on a
