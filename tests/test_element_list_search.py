@@ -1,5 +1,6 @@
 import pytest
 import uuid
+import urllib.parse
 
 from app.modules.architecture.routes.archimate_crud.routes import MODEL_REGISTRY, LAYER_CONFIG
 from app.models.requirements import Requirement
@@ -52,28 +53,39 @@ class TestRequirementListSearch:
         login_as(client, user)
 
         suffix = uuid.uuid4().hex[:8]
-        title = f"Brownfield import reads rules {suffix}"
-        req = Requirement(
-            title=title,
+        search_term = "brownfield"
+        title_match = f"Brownfield import reads rules {suffix}"
+        title_nomatch = f"Unrelated item {uuid.uuid4().hex[:8]}"
+        req_match = Requirement(
+            title=title_match,
             description="Some description",
             type="functional",
             priority="high",
             category="integration",
             organization_id=org.id,
         )
-        db_session.add(req)
+        req_nomatch = Requirement(
+            title=title_nomatch,
+            description="Non-matching",
+            type="functional",
+            priority="high",
+            category="integration",
+            organization_id=org.id,
+        )
+        db_session.add_all([req_match, req_nomatch])
         db_session.flush()
 
         resp = client.get(
-            f"/architecture/motivation/{REQUIREMENT_ELEMENT_TYPE}?search=brownfield",
+            f"/architecture/motivation/{REQUIREMENT_ELEMENT_TYPE}?search={search_term}",
             headers=AJAX_HEADERS,
         )
         assert resp.status_code == 200
         data = resp.get_json()
         assert data is not None
         titles = [e["name"] for e in data["elements"]]
-        assert title in titles
-        assert resp.status_code == 200 and "Something went wrong on our side" not in resp.get_data(as_text=True)
+        assert title_match in titles
+        assert title_nomatch not in titles
+        assert "Something went wrong on our side" not in resp.get_data(as_text=True)
 
     def test_s2_search_case_insensitive(
         self, client, login_as, db_session, make_org
@@ -83,27 +95,38 @@ class TestRequirementListSearch:
         login_as(client, user)
 
         suffix = uuid.uuid4().hex[:8]
-        title = f"Brownfield import reads rules {suffix}"
-        req = Requirement(
-            title=title,
+        search_term = "BROWNFIELD"
+        title_match = f"Brownfield import reads rules {suffix}"
+        title_nomatch = f"Unrelated item {uuid.uuid4().hex[:8]}"
+        req_match = Requirement(
+            title=title_match,
             description="Some description",
             type="functional",
             priority="high",
             category="integration",
             organization_id=org.id,
         )
-        db_session.add(req)
+        req_nomatch = Requirement(
+            title=title_nomatch,
+            description="Non-matching",
+            type="functional",
+            priority="high",
+            category="integration",
+            organization_id=org.id,
+        )
+        db_session.add_all([req_match, req_nomatch])
         db_session.flush()
 
         resp = client.get(
-            f"/architecture/motivation/{REQUIREMENT_ELEMENT_TYPE}?search=BROWNFIELD",
+            f"/architecture/motivation/{REQUIREMENT_ELEMENT_TYPE}?search={search_term}",
             headers=AJAX_HEADERS,
         )
         assert resp.status_code == 200
         data = resp.get_json()
         assert data is not None
         titles = [e["name"] for e in data["elements"]]
-        assert title in titles
+        assert title_match in titles
+        assert title_nomatch not in titles
 
     def test_s3_search_no_match_shows_message(
         self, client, login_as, db_session, make_org
@@ -133,7 +156,8 @@ class TestRequirementListSearch:
         data = resp.get_json()
         assert data is not None
         titles = [e["name"] for e in data["elements"]]
-        assert title not in titles
+        assert titles == []
+        assert "Something went wrong on our side" not in resp.get_data(as_text=True)
 
     def test_s4_search_wildcards_treated_as_literal(
         self, client, login_as, db_session, make_org
@@ -168,8 +192,9 @@ class TestRequirementListSearch:
         db_session.flush()
 
         # Search for literal % -> should match only the first row
+        search_percent = urllib.parse.quote("%")
         resp = client.get(
-            f"/architecture/motivation/{REQUIREMENT_ELEMENT_TYPE}?search=%",
+            f"/architecture/motivation/{REQUIREMENT_ELEMENT_TYPE}?search={search_percent}",
             headers=AJAX_HEADERS,
         )
         assert resp.status_code == 200
@@ -180,8 +205,9 @@ class TestRequirementListSearch:
         assert title_plain not in names
 
         # Search for literal _ -> should match only the first row
+        search_underscore = urllib.parse.quote("_")
         resp = client.get(
-            f"/architecture/motivation/{REQUIREMENT_ELEMENT_TYPE}?search=_",
+            f"/architecture/motivation/{REQUIREMENT_ELEMENT_TYPE}?search={search_underscore}",
             headers=AJAX_HEADERS,
         )
         assert resp.status_code == 200
@@ -201,16 +227,26 @@ class TestRequirementListSearch:
         login_as(client, user_a)
 
         suffix_a = uuid.uuid4().hex[:8]
-        title_a = f"Brownfield import reads rules {suffix_a}"
-        req_a = Requirement(
-            title=title_a,
-            description="Org A requirement",
+        search_term = "brownfield"
+        title_a_match = f"Brownfield import reads rules {suffix_a}"
+        title_a_nomatch = f"Unrelated item {uuid.uuid4().hex[:8]}"
+        req_a_match = Requirement(
+            title=title_a_match,
+            description="Org A requirement matching",
             type="functional",
             priority="high",
             category="integration",
             organization_id=org_a.id,
         )
-        db_session.add(req_a)
+        req_a_nomatch = Requirement(
+            title=title_a_nomatch,
+            description="Org A requirement non-matching",
+            type="functional",
+            priority="high",
+            category="integration",
+            organization_id=org_a.id,
+        )
+        db_session.add_all([req_a_match, req_a_nomatch])
 
         suffix_b = uuid.uuid4().hex[:8]
         title_b = f"Brownfield other {suffix_b}"
@@ -226,14 +262,15 @@ class TestRequirementListSearch:
         db_session.flush()
 
         resp = client.get(
-            f"/architecture/motivation/{REQUIREMENT_ELEMENT_TYPE}?search=brownfield",
+            f"/architecture/motivation/{REQUIREMENT_ELEMENT_TYPE}?search={search_term}",
             headers=AJAX_HEADERS,
         )
         assert resp.status_code == 200
         data = resp.get_json()
         assert data is not None
         titles = [e["name"] for e in data["elements"]]
-        assert title_a in titles
+        assert title_a_match in titles
+        assert title_a_nomatch not in titles
         assert title_b not in titles
 
     def test_s7_no_search_parameter_returns_list(
@@ -293,34 +330,59 @@ def test_s6_every_element_type_search_works(
     layer = DEFAULT_LAYER
 
     # Default search term for most element types
-    search_term = "a"
+    search_term = f"zebra-{uuid.uuid4().hex[:8]}"
     matching_title = None
     non_matching_title = None
 
-    # For Requirement type, create a matching and a non-matching row with a unique search term
-    if element_type == REQUIREMENT_ELEMENT_TYPE:
-        # Use a unique search term that won't appear in the non-matching row
-        search_term = f"zebra-{uuid.uuid4().hex[:8]}"
-        matching_title = f"matching {search_term} requirement"
-        non_matching_title = "Unrelated item"
-        req1 = Requirement(
-            title=matching_title,
-            description="Matching",
-            type="functional",
-            priority="high",
-            category="cat1",
-            organization_id=org.id,
-        )
-        req2 = Requirement(
-            title=non_matching_title,
-            description="Non-matching",
-            type="functional",
-            priority="high",
-            category="cat2",
-            organization_id=org.id,
-        )
-        db_session.add_all([req1, req2])
-        db_session.flush()
+    model_class = MODEL_REGISTRY.get(element_type)
+    # Determine the field used for search (title or name)
+    search_field = "title" if hasattr(model_class, "title") else "name"
+
+    # Attempt to create matching and non-matching rows for types that have a title/name field
+    # and can be instantiated with minimal required fields.
+    # We'll try to create instances; if it fails, we skip the detailed assertions.
+    created = False
+    if model_class is not None:
+        try:
+            # Create matching row
+            match_kwargs = {
+                search_field: f"matching {search_term}",
+                "organization_id": org.id,
+            }
+            # Add any other required fields with defaults if possible
+            # We'll try to set common fields; if the model requires more, this may fail.
+            # For Requirement, we know the required fields.
+            if element_type == REQUIREMENT_ELEMENT_TYPE:
+                match_kwargs.update({
+                    "description": "Matching",
+                    "type": "functional",
+                    "priority": "high",
+                    "category": "cat1",
+                })
+            req_match = model_class(**match_kwargs)
+            db_session.add(req_match)
+
+            # Create non-matching row
+            non_match_kwargs = {
+                search_field: f"non-matching {uuid.uuid4().hex[:8]}",
+                "organization_id": org.id,
+            }
+            if element_type == REQUIREMENT_ELEMENT_TYPE:
+                non_match_kwargs.update({
+                    "description": "Non-matching",
+                    "type": "functional",
+                    "priority": "high",
+                    "category": "cat2",
+                })
+            req_nomatch = model_class(**non_match_kwargs)
+            db_session.add(req_nomatch)
+            db_session.flush()
+            created = True
+            matching_title = match_kwargs[search_field]
+            non_matching_title = non_match_kwargs[search_field]
+        except Exception:
+            db_session.rollback()
+            created = False
 
     resp = client.get(
         f"/architecture/{layer}/{element_type}?search={search_term}",
@@ -332,10 +394,10 @@ def test_s6_every_element_type_search_works(
 
     assert resp.status_code == 200
     body_text = resp.get_data(as_text=True)
-    assert resp.status_code == 200 and "Something went wrong on our side" not in body_text
+    assert "Something went wrong on our side" not in body_text
 
-    # Additional assertions for Requirement type
-    if element_type == REQUIREMENT_ELEMENT_TYPE:
+    # Additional assertions for types where we created rows
+    if created:
         data = resp.get_json()
         assert data is not None
         names = [e["name"] for e in data["elements"]]
