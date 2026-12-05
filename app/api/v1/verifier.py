@@ -216,17 +216,19 @@ def list_requirements():
 @require_scope(VERIFIER_SCOPE)
 @require_verifier_org
 def post_gap():
-    """Store a verifier-posted Gap in the motivation layer."""
+    """Store a verifier-posted Gap in the layer the element forms use."""
     from app.services.archimate_backbone import create_backbone_element
+    from app.services.archimate_validity_service import _TYPE_LAYER, _normalize_type
 
     data = request.get_json(silent=True) or {}
     name = (data.get("name") or "").strip()
     if not name:
         return validation_error_response({"name": "a gap name is required"})
 
+    gap_layer = _TYPE_LAYER.get(_normalize_type("Gap"), "unknown")
     element = create_backbone_element(
         element_type="Gap",
-        layer="motivation",
+        layer=gap_layer,
         name=name[:500],
         description=data.get("description") or name,
         organization_id=g.current_org_id,
