@@ -94,6 +94,14 @@ def init_cli(app):
     except Exception as e:
         app.logger.warning(f"⚠️  Failed to register layer tenancy backfill CLI: {e}")
 
+    # Repair keyed-route Gap layer CLI command
+    try:
+        from app.commands.repair_keyed_gap_layer import repair_keyed_gap_layer
+        app.cli.add_command(repair_keyed_gap_layer)
+        app.logger.info("✅ Repair keyed Gap layer CLI command registered")
+    except Exception as e:
+        app.logger.warning(f"⚠️  Failed to register repair keyed Gap layer CLI: {e}")
+
     # BIZBOK Strategy & Motivation backfill CLI command
     try:
         from scripts.backfill_strategy_motivation_elements import init_app as init_strat_backfill
