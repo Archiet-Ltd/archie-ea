@@ -1245,14 +1245,12 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: archie_smoke
-        ports: ["5432:5432"]
+        ports: ["5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 10s
           --health-timeout 5s --health-retries 5
           --tmpfs /var/lib/postgresql/data:rw,size=2g
     env:
-      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
       FLASK_CONFIG: testing
       SECRET_KEY: ci-only-not-secret-0123456789abcdef
       SMOKE_BOOT_TIMEOUT: "300"
@@ -1262,6 +1260,10 @@ jobs:
       SMOKE_SCREENSHOT_DIR: tests/smoke/_shots
       CI_SHARD_TOTAL: "3"
     steps:
+      - name: Point at the service database
+        run: |
+          echo "TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
@@ -1322,14 +1324,12 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: archie_smoke
-        ports: ["5432:5432"]
+        ports: ["5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 10s
           --health-timeout 5s --health-retries 5
           --tmpfs /var/lib/postgresql/data:rw,size=2g
     env:
-      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
       FLASK_CONFIG: testing
       SECRET_KEY: ci-only-not-secret-0123456789abcdef
       SMOKE_BOOT_TIMEOUT: "300"
@@ -1338,6 +1338,10 @@ jobs:
       SMOKE_REQUIRE_BROWSER: "1"
       SMOKE_SCREENSHOT_DIR: tests/smoke/_shots
     steps:
+      - name: Point at the service database
+        run: |
+          echo "TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
@@ -1397,14 +1401,12 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: archie_smoke
-        ports: ["5432:5432"]
+        ports: ["5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 10s
           --health-timeout 5s --health-retries 5
           --tmpfs /var/lib/postgresql/data:rw,size=2g
     env:
-      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
       FLASK_CONFIG: testing
       SECRET_KEY: ci-only-not-secret-0123456789abcdef
       SMOKE_BOOT_TIMEOUT: "300"
@@ -1413,6 +1415,10 @@ jobs:
       SMOKE_REQUIRE_BROWSER: "1"
       SMOKE_SCREENSHOT_DIR: tests/smoke/_shots
     steps:
+      - name: Point at the service database
+        run: |
+          echo "TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
@@ -1553,14 +1559,12 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: archie_browser_compat
-        ports: ["5432:5432"]
+        ports: ["5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 10s
           --health-timeout 5s --health-retries 5
           --tmpfs /var/lib/postgresql/data:rw,size=2g
     env:
-      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_browser_compat
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_browser_compat
       FLASK_CONFIG: testing
       SECRET_KEY: ci-only-not-secret-0123456789abcdef
       SMOKE_BOOT_TIMEOUT: "300"
@@ -1569,6 +1573,10 @@ jobs:
       SMOKE_REQUIRE_BROWSER: "1"
       SMOKE_SCREENSHOT_DIR: tests/smoke/_shots
     steps:
+      - name: Point at the service database
+        run: |
+          echo "TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_browser_compat" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_browser_compat" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
@@ -1656,18 +1664,20 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: archie_walkthrough
-        ports: ["5432:5432"]
+        ports: ["5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 10s
           --health-timeout 5s --health-retries 5
           --tmpfs /var/lib/postgresql/data:rw,size=2g
     env:
-      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_walkthrough
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_walkthrough
       FLASK_CONFIG: testing
       SECRET_KEY: ci-only-not-secret-0123456789abcdef
       WALKTHROUGH_BASE_URL: http://127.0.0.1:5001
     steps:
+      - name: Point at the service database
+        run: |
+          echo "TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_walkthrough" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_walkthrough" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
