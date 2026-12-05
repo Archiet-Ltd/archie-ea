@@ -1402,23 +1402,25 @@ def list_elements(layer, element_type):
     query = model_class.query
 
     # Apply search filter (escape LIKE wildcards to prevent injection)
+    title_field = None
+    if hasattr(model_class, "name"):
+        title_field = model_class.name
+    elif hasattr(model_class, "title"):
+        title_field = model_class.title
+
     if search:
         safe_search = escape_like_literal(search)
-        if hasattr(model_class, "name"):
-            query = query.filter(model_class.name.ilike(f"%{safe_search}%", escape="\\"))
+        conditions = []
+        if title_field is not None:
+            conditions.append(title_field.ilike(f"%{safe_search}%", escape="\\"))
         if hasattr(model_class, "description"):
-            query = query.filter(
-                or_(
-                    model_class.description.ilike(f"%{safe_search}%", escape="\\"),
-                    model_class.name.ilike(f"%{safe_search}%", escape="\\"),
-                )
-            )
+            conditions.append(model_class.description.ilike(f"%{safe_search}%", escape="\\"))
+        if conditions:
+            query = query.filter(or_(*conditions))
 
-    # Order by name
-    if hasattr(model_class, "name"):
-        query = query.order_by(model_class.name)
-    elif hasattr(model_class, "title"):
-        query = query.order_by(model_class.title)
+    # Order by name or title
+    if title_field is not None:
+        query = query.order_by(title_field)
 
     # Paginate
     pagination = query.paginate(page=page, per_page=per_page, error_out=False)
