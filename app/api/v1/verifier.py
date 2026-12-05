@@ -225,7 +225,12 @@ def post_gap():
     if not name:
         return validation_error_response({"name": "a gap name is required"})
 
-    gap_layer = _TYPE_LAYER.get(_normalize_type("Gap"), "unknown")
+    gap_layer = _TYPE_LAYER.get(_normalize_type("Gap"))
+    if gap_layer is None:
+        return error_response(
+            "No layer is configured for Gap elements.", status_code=500
+        )
+
     element = create_backbone_element(
         element_type="Gap",
         layer=gap_layer,
