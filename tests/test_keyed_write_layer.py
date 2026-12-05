@@ -145,79 +145,157 @@ def test_requirement_layer_matches_form(client, db_session, make_org, app):
 # ----------------------------------------------------------------------
 # L4  One-off repair command fixes gaps stored with the wrong layer
 # ----------------------------------------------------------------------
-def test_repair_gap_layer_command(db_session, make_org, app):
+def test_repair_keyed_gap_layer_command(db_session, make_org, app):
     org = make_org("OrgA")
     app.config["IFIOK_VERIFIER_ORG_ID"] = org.id
 
-    # Create a gap with the *old* wrong layer (motivation)
     from app.models.archimate_core import ArchiMateElement
 
-    wrong_gap = ArchiMateElement(
-        name="Wrong-layer gap",
+    # Keyed row: written by the keyed route (source_kind="assistant", source_ref set)
+    keyed_gap = ArchiMateElement(
+        name="Keyed gap wrong layer",
         type="Gap",
         layer="motivation",  # incorrect
         organization_id=org.id,
         status="Proposed",
         source_kind="assistant",
-        source_ref="legacy",
+        source_ref="legacy-keyed",
         source_label="legacy",
     )
-    db_session.add(wrong_gap)
+    # Hand-typed row: source_kind not "assistant"
+    hand_gap = ArchiMateElement(
+        name="Hand-typed gap",
+        type="Gap",
+        layer="motivation",
+        organization_id=org.id,
+        status="Proposed",
+        source_kind="user",
+        source_ref="",
+        source_label="user",
+    )
+    db_session.add_all([keyed_gap, hand_gap])
     db_session.commit()
-    wrong_id = wrong_gap.id
-
-    # Import the CLI command
-    from app.commands.repair_keyed_gap_layer import repair_keyed_gap_layer
+    keyed_id = keyed_gap.id
+    hand_id = hand_gap.id
 
     runner = app.test_cli_runner()
 
-    # Dry run – should report the row but change nothing
-    result = runner.invoke(repair_keyed_gap_layer, [], obj=app)
+    # Dry run (report mode) – should report only the keyed row
+    result = runner.invoke(args=["repair-keyed-gap-layer"], obj=app)
     assert result.exit_code == 0
-    assert str(wrong_id) in result.output
+    assert str(keyed_id) in result.output
+    assert str(hand_id) not in result.output
     assert "would update" in result.output.lower()
 
-    # Verify layer unchanged after dry run
-    assert db_session.get(ArchiMateElement, wrong_id).layer == "motivation"
+    # Verify layers unchanged after dry run
+    assert db_session.get(ArchiMateElement, keyed_id).layer == "motivation"
+    assert db_session.get(ArchiMateElement, hand_id).layer == "motivation"
 
-    # Apply – should fix the layer
-    result = runner.invoke(repair_keyed_gap_layer, ["--apply"], obj=app)
+    # Apply – should fix only the keyed row
+    result = runner.invoke(args=["repair-keyed-gap-layer", "--apply"], obj=app)
     assert result.exit_code == 0
-    assert str(wrong_id) in result.output
+    assert str(keyed_id) in result.output
+    assert str(hand_id) not in result.output
     assert "updated" in result.output.lower()
 
-    # Verify layer corrected
-    assert db_session.get(ArchiMateElement, wrong_id).layer == _form_layer_map()["Gap"]
+    # Verify keyed row corrected, hand-typed row unchanged
+    assert db_session.get(ArchiMateElement, keyed_id).layer == _form_layer_map()["Gap"]
+    assert db_session.get(ArchiMateElement, hand_id).layer == "motivation"
 
     # Second apply – should report 0 changes
-    result = runner.invoke(repair_keyed_gap_layer, ["--apply"], obj=app)
+    result = runner.invoke(args=["repair-keyed-gap-layer", "--apply"], obj=app)
     assert result.exit_code == 0
     assert "0" in result.output and "updated" in result.output.lower()
 
 
 # ----------------------------------------------------------------------
-# L5  Missing or foreign key → 401, no row created
+# L5  Missing or foreign key → 401, no row created for either org
 # ----------------------------------------------------------------------
 def test_gap_post_requires_valid_key(client, db_session, make_org, app):
-    org = make_org("OrgA")
-    app.config["IFIOK_VERIFIER_ORG_ID"] = org.id
+    org_a = make_org("OrgA")
+    org_b = make_org("OrgB")
+    app.config["IFIOK_VERIFIER_ORG_ID"] = org_a.id
 
     from app.models.archimate_core import ArchiMateElement
 
-    before = db_session.query(ArchiMateElement).filter_by(type="Gap", organization_id=org.id).count()
+    # Issue a key for OrgB (foreign key)
+    _, other_secret = _issue_verifier_key(db_session, org_b.id)
 
-    # No key
+    # Helper to count gaps for an org
+    def gap_count(org_id):
+        return db_session.query(ArchiMateElement).filter_by(type="Gap", organization_id=org_id).count()
+
+    before_a = gap_count(org_a.id)
+    before_b = gap_count(org_b.id)
+
+    # 1. Missing key
     r = client.post("/api/v1/verifier/gaps", json={"name": "no key"})
     assert r.status_code == 401
-    after = db_session.query(ArchiMateElement).filter_by(type="Gap", organization_id=org.id).count()
-    assert before == after
 
-    # Key bound to different organisation (OrgB)
-    other_org = make_org("OrgB")
-    _, other_secret = _issue_verifier_key(db_session, other_org.id)
+    # 2. Foreign key (OrgB's key used while config expects OrgA)
     r = client.post(
         "/api/v1/verifier/gaps", json={"name": "foreign key"}, headers=_auth(other_secret)
     )
     assert r.status_code == 403
-    after2 = db_session.query(ArchiMateElement).filter_by(type="Gap", organization_id=org.id).count()
-    assert before == after2
+
+    after_a = gap_count(org_a.id)
+    after_b = gap_count(org_b.id)
+
+    assert before_a == after_a
+    assert before_b == after_b
+
+
+# ----------------------------------------------------------------------
+# L6  Missing type-to-layer map entry → route 5xx, command non-zero, no "unknown" layer
+# ----------------------------------------------------------------------
+def test_gap_layer_map_missing_refuses_write_and_repair(monkeypatch, client, db_session, make_org, app):
+    org = make_org("OrgA")
+    app.config["IFIOK_VERIFIER_ORG_ID"] = org.id
+    _, secret = _issue_verifier_key(db_session, org.id)
+
+    from app.services.archimate_validity_service import _TYPE_LAYER, _normalize_type
+
+    # Remove Gap from the map
+    gap_key = _normalize_type("Gap")
+    original_layer = _TYPE_LAYER.pop(gap_key, None)
+    try:
+        # 1. POST /gaps with valid key should fail with 5xx and write no row
+        from app.models.archimate_core import ArchiMateElement
+
+        before = db_session.query(ArchiMateElement).filter_by(type="Gap", organization_id=org.id).count()
+
+        r = client.post(
+            "/api/v1/verifier/gaps",
+            json={"name": "map missing"},
+            headers=_auth(secret),
+        )
+        assert 500 <= r.status_code < 600
+
+        after = db_session.query(ArchiMateElement).filter_by(type="Gap", organization_id=org.id).count()
+        assert before == after
+
+        # 2. CLI command with --apply should exit non-zero and change no row
+        # Create a keyed gap in the wrong layer (motivation) to attempt repair
+        keyed_gap = ArchiMateElement(
+            name="Keyed gap for repair",
+            type="Gap",
+            layer="motivation",
+            organization_id=org.id,
+            status="Proposed",
+            source_kind="assistant",
+            source_ref="legacy-keyed",
+            source_label="legacy",
+        )
+        db_session.add(keyed_gap)
+        db_session.commit()
+        keyed_id = keyed_gap.id
+
+        runner = app.test_cli_runner()
+        result = runner.invoke(args=["repair-keyed-gap-layer", "--apply"], obj=app)
+        assert result.exit_code != 0
+        # Row should remain unchanged (still motivation, not "unknown")
+        assert db_session.get(ArchiMateElement, keyed_id).layer == "motivation"
+    finally:
+        # Restore map
+        if original_layer is not None:
+            _TYPE_LAYER[gap_key] = original_layer
