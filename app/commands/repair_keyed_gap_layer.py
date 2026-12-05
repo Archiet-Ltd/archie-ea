@@ -16,7 +16,9 @@ from app.services.archimate_validity_service import _TYPE_LAYER, _normalize_type
 )
 def repair_keyed_gap_layer(apply):
     """Find keyed-route Gap rows stored in the wrong layer and optionally fix them."""
-    target_layer = _TYPE_LAYER.get(_normalize_type("Gap"), "unknown")
+    target_layer = _TYPE_LAYER.get(_normalize_type("Gap"))
+    if target_layer is None:
+        raise click.ClickException("No layer is configured for Gap elements.")
 
     org_ids = [
         row[0]
@@ -24,6 +26,7 @@ def repair_keyed_gap_layer(apply):
         .filter(
             ArchiMateElement.type == "Gap",
             ArchiMateElement.layer == "motivation",
+            ArchiMateElement.source_kind == "assistant",
             ArchiMateElement.source_ref.isnot(None),
             ArchiMateElement.source_ref != "",
         )
@@ -38,6 +41,7 @@ def repair_keyed_gap_layer(apply):
                 type="Gap",
                 organization_id=org_id,
                 layer="motivation",
+                source_kind="assistant",
             )
             .filter(
                 ArchiMateElement.source_ref.isnot(None),
