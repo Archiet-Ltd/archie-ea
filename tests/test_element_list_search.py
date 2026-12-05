@@ -223,7 +223,7 @@ class TestRequirementListSearch:
         org_a = make_org("s5a")
         org_b = make_org("s5b")
         user_a = _create_user(db_session, org_a, "s5a")
-        user_b = _create_user(db_session, org_b, "s5b")
+        _create_user(db_session, org_b, "s5b")
         login_as(client, user_a)
 
         suffix_a = uuid.uuid4().hex[:8]
