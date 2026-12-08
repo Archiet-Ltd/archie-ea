@@ -11,6 +11,10 @@ installed on ``ToolExecutor`` as ``_tool_<name>`` exactly like every other tool.
 Every handler is a thin wrapper around a route the product already serves. It
 imports no model and no service: the request goes through the full middleware
 stack (tenant context, tenant isolation, login) with the caller already resolved.
+
+The one exception is ``get_supplier_profile``: a bearer token has no session for
+an in-process route call and its visibility depends on the token's scope, so it
+reads through the company profile service directly.
 """
 
 from __future__ import annotations
@@ -229,7 +233,60 @@ def _get_canvas(args: dict) -> dict:
             "message": f"Unknown canvas_type: {canvas_type}"}}
 
 
+def _get_supplier_profile(args: dict) -> dict:
+    """The company profile for the caller's own organisation, at the visibility
+    the bearer token's scope allows.
+
+    Fail-closed: a session caller, a token without ``mcp:read:shared``, or a
+    token whose user is no longer an Org admin reads public facts only. The
+    organisation is the token's, never an argument. Private and internal
+    facts have no path through ``read_profile`` at either scope.
+    """
+    from datetime import datetime, timezone
+
+    from flask import g
+    from flask_login import current_user
+
+    from app.modules.company_profile.services import profile_service as svc
+    from app.modules.oauth_provider.scopes import MCP_READ_SHARED_SCOPE
+    from app.services.rbac_service import rbac_service
+
+    org_id = getattr(g, "current_org_id", None)
+    if org_id is None:
+        return {"success": False, "error": {"code": "not_found", "message": "No organisation"}}
+
+    scope = svc.SCOPE_PUBLIC
+    token = getattr(g, "bearer_token", None)
+    if getattr(g, "auth_mode", None) == "bearer" and token is not None:
+        granted = set((token.scope or "").split())
+        if MCP_READ_SHARED_SCOPE in granted and rbac_service.is_org_admin(current_user, org_id):
+            scope = svc.SCOPE_SHARED
+
+    raw_entity = args.get("legal_entity_id")
+    entity_id = None
+    if raw_entity is not None:
+        if isinstance(raw_entity, bool) or not isinstance(raw_entity, int):
+            return {"success": False, "error": {"code": "invalid_parameter",
+                                                "message": "legal_entity_id must be an integer"}}
+        entity_id = raw_entity
+
+    try:
+        data = svc.read_profile(org_id, scope, entity_id)
+    except svc.EntityRequired as exc:
+        return {"success": False, "error": {"code": "entity_required",
+                                            "message": "legal_entity_id is required",
+                                            "legal_entity_ids": list(exc.entity_ids)}}
+    except svc.NotFound:
+        return {"success": False, "error": {"code": "not_found", "message": "No such legal entity"}}
+
+    data["fetched_at"] = datetime.now(timezone.utc).isoformat()
+    data["contract_version"] = "draft-1"
+    _fence_response_text(data)
+    return {"success": True, "data": data}
+
+
 ROUTE_READ_HANDLERS: dict[str, Callable[[dict], dict]] = {
+    "get_supplier_profile": _get_supplier_profile,
     "ask_impact": _impact_answer,
     "ask_strategy": _intelligence("strategy"),
     "ask_portfolio": _intelligence("portfolio"),

@@ -94,6 +94,10 @@ capability_value_stream_mapping
 change_feed_offsets
 command_idempotency_records
 command_materialisations
+company_insurance_covers
+company_legal_entities
+company_profile_audit_log
+company_profile_facts
 compliance_policies
 compliance_status
 compliance_violations

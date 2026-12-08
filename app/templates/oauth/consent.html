@@ -34,6 +34,8 @@
             <i data-lucide="check" class="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" aria-hidden="true"></i>
             {% if scope == "mcp:read" %}
               <span>Read your architecture data — elements, canvases and intelligence lenses</span>
+            {% elif scope == "mcp:read:shared" %}
+              <span>Read the company profile facts you have marked as shared (not private or internal ones)</span>
             {% else %}
               <span>{{ scope|e }}</span>
             {% endif %}

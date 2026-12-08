@@ -29,7 +29,7 @@ from app.modules.ai_chat.tools.route_read_tools import (
 PUBLISHED_NAMES = {
     "ask_impact", "ask_strategy", "ask_portfolio", "ask_programme",
     "ask_risk", "ask_accountability", "search_elements", "get_element",
-    "list_canvases", "get_canvas", "answer",
+    "list_canvases", "get_canvas", "answer", "get_supplier_profile",
 }
 
 # The answer tool is published to both chat and the connector so that

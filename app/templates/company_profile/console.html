@@ -1,0 +1,311 @@
+{# Company profile (Entelim Company Brain, Slice 1: ECB-01..06, 21, 30, 31).
+
+   The owner records the facts a buyer or tender portal asks for, sets who may
+   read each one (private / shared / public), and confirms it against a source.
+   Everything is scoped to the signed-in organisation by app/modules/company_profile.
+#}
+{% extends 'layouts/admin_base.html' %}
+
+{% block title %}Company profile{% endblock %}
+
+{% block breadcrumb %}
+{% from 'components/breadcrumb_nav.html' import breadcrumb_nav %}
+{{ breadcrumb_nav(items=[
+    {'text': 'Home', 'href': url_for('main.index'), 'icon': 'home'},
+    {'text': 'Company profile', 'current': true}
+]) }}
+{% endblock %}
+
+{% block content %}
+{% from 'components/page_header.html' import page_header %}
+<div class="p-6 space-y-6" x-data="companyProfile()" x-init="init()" x-cloak>
+
+  {{ page_header(
+      title='Company profile',
+      description='The facts bids and supplier forms ask for, held once. Every field is private until you choose who may read it, and shared or public fields must be confirmed against a source first.'
+  ) }}
+
+  <section class="rounded-lg border border-border bg-card p-4 space-y-3">
+    <div class="flex flex-wrap items-end gap-3">
+      <div class="min-w-[16rem]">
+        <label class="text-xs font-medium text-muted-foreground uppercase tracking-wide" for="cp-entity">Legal entity</label>
+        <select id="cp-entity" x-model.number="entityId" @change="load()"
+                class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+          <template x-for="e in entities" :key="e.id">
+            <option :value="e.id" x-text="e.legal_name"></option>
+          </template>
+        </select>
+      </div>
+      <div class="min-w-[14rem]">
+        <label class="text-xs font-medium text-muted-foreground uppercase tracking-wide" for="cp-new-entity">New legal entity</label>
+        <input id="cp-new-entity" type="text" x-model="newEntityName" placeholder="Legal name"
+               class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+      </div>
+      <button type="button" @click="addEntity()" :disabled="busy === 'entity' || !newEntityName.trim()"
+              class="inline-flex items-center justify-center gap-2 rounded-md border border-input bg-background text-sm font-medium hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2 disabled:opacity-50 disabled:pointer-events-none">
+        <i data-lucide="plus" class="h-4 w-4"></i> Add entity
+      </button>
+    </div>
+    <p x-show="entities.length === 0" class="text-sm text-muted-foreground">Add your first legal entity to start recording facts.</p>
+  </section>
+
+  <template x-if="profile">
+    <div class="space-y-6">
+
+      <section x-show="profile.missing_required.length" class="rounded-lg border border-border bg-card p-4">
+        <p class="text-sm font-semibold text-foreground">Still to record</p>
+        <p class="text-sm text-muted-foreground" x-text="profile.missing_required.map((k) => label(k)).join(', ')"></p>
+      </section>
+
+      {% for group in groups %}
+      <section class="rounded-lg border border-border bg-card">
+        <div class="border-b border-border px-4 py-3">
+          <h2 class="text-lg font-semibold text-foreground">{{ group.title }}</h2>
+        </div>
+        <ul class="divide-y divide-border">
+          {% for f in group.fields %}
+          <li class="grid gap-3 p-4 md:grid-cols-[14rem_1fr_auto] md:items-start">
+            <div>
+              <p class="text-sm font-medium text-foreground">{{ f.label }}{% if f.required %} <span class="text-destructive">*</span>{% endif %}</p>
+              <template x-if="fact('{{ f.key }}')">
+                <p class="mt-1 text-xs text-muted-foreground" x-text="status(fact('{{ f.key }}'))"></p>
+              </template>
+            </div>
+            <div class="space-y-2">
+              {% if f.key == 'vat_status' %}
+              <div class="flex flex-wrap gap-2">
+                <select aria-label="VAT status" x-model="vat.status"
+                        class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                  <option value="">Not recorded</option>
+                  <option value="registered">VAT registered</option>
+                  <option value="not_registered">Not VAT registered</option>
+                </select>
+                <input type="text" aria-label="VAT number" x-show="vat.status === 'registered'" x-model="vat.number" placeholder="VAT number"
+                       class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+              </div>
+              {% else %}
+              <input type="text" aria-label="{{ f.label }}" :value="draft['{{ f.key }}'] ?? ''"
+                     @input="draft['{{ f.key }}'] = $event.target.value"
+                     class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                     placeholder="Not recorded">
+              {% endif %}
+              <input type="text" aria-label="Source of {{ f.label }}" :value="sources['{{ f.key }}'] ?? ''"
+                     @input="sources['{{ f.key }}'] = $event.target.value"
+                     class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                     placeholder="Source, for example Companies House extract">
+            </div>
+            <div class="flex flex-wrap items-center gap-2 md:justify-end">
+              <select aria-label="Who can read {{ f.label }}" :value="fact('{{ f.key }}')?.visibility || 'private'"
+                      @change="setVisibility('{{ f.key }}', $event.target.value, $event)"
+                      class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                <option value="private">Private</option>
+                <option value="shared">Shared</option>
+                <option value="public">Public</option>
+              </select>
+              <button type="button" @click="save('{{ f.key }}')" :disabled="busy === '{{ f.key }}'"
+                      class="inline-flex items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 h-9 px-4 py-2 disabled:opacity-50 disabled:pointer-events-none">
+                Save and confirm
+              </button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endfor %}
+
+      <section class="rounded-lg border border-border bg-card">
+        <div class="border-b border-border px-4 py-3">
+          <h2 class="text-lg font-semibold text-foreground">Insurance</h2>
+        </div>
+        <div class="p-4 space-y-4">
+          <p x-show="profile.insurance.length === 0" class="text-sm text-muted-foreground">No insurance recorded.</p>
+          <ul class="divide-y divide-border">
+            <template x-for="c in profile.insurance" :key="c.id">
+              <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-foreground" x-text="c.cover_type.replaceAll('_', ' ') + ' — ' + c.insurer"></p>
+                  <p class="text-xs text-muted-foreground"
+                     x-text="(c.indemnity_limit ? c.currency + ' ' + c.indemnity_limit + ' · ' : '') + 'expires ' + (c.expiry_date || '—') + (c.expired ? ' (expired)' : '') + (c.stale ? ' · needs reconfirming' : '')"></p>
+                </div>
+                <select aria-label="Who can read this insurance" :value="c.visibility" @change="setCoverVisibility(c, $event.target.value, $event)"
+                        class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                  <option value="private">Private</option>
+                  <option value="shared">Shared</option>
+                  <option value="public">Public</option>
+                </select>
+              </li>
+            </template>
+          </ul>
+          <form class="grid gap-3 md:grid-cols-3" @submit.prevent="addCover()">
+            <select x-model="cover.cover_type" aria-label="Cover type"
+                    class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm">
+              {% for t in cover_types %}<option value="{{ t }}">{{ t.replace('_', ' ').capitalize() }}</option>{% endfor %}
+            </select>
+            <input type="text" x-model="cover.insurer" placeholder="Insurer" aria-label="Insurer"
+                   class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm placeholder:text-muted-foreground">
+            <input type="text" x-model="cover.policy_number" placeholder="Policy number" aria-label="Policy number"
+                   class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm placeholder:text-muted-foreground">
+            <input type="text" inputmode="decimal" x-model="cover.indemnity_limit" placeholder="Indemnity limit" aria-label="Indemnity limit"
+                   class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm placeholder:text-muted-foreground">
+            <input type="date" x-model="cover.start_date" aria-label="Start date"
+                   class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm">
+            <input type="date" x-model="cover.expiry_date" aria-label="Expiry date"
+                   class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm">
+            <input type="text" x-model="cover.certificate_ref" placeholder="Certificate reference" aria-label="Certificate reference"
+                   class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm placeholder:text-muted-foreground md:col-span-2">
+            <button type="submit" :disabled="busy === 'cover' || !cover.insurer.trim()"
+                    class="inline-flex items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 h-9 px-4 py-2 disabled:opacity-50 disabled:pointer-events-none">
+              Add and confirm
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section class="rounded-lg border border-border bg-card">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+          <h2 class="text-lg font-semibold text-foreground">What a reader sees</h2>
+          <div class="flex gap-2">
+            <button type="button" @click="loadPreview('public')"
+                    class="inline-flex items-center justify-center rounded-md border border-input bg-background text-sm font-medium hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2">Public reader</button>
+            <button type="button" @click="loadPreview('shared')"
+                    class="inline-flex items-center justify-center rounded-md border border-input bg-background text-sm font-medium hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2">Shared reader</button>
+          </div>
+        </div>
+        <div class="p-4">
+          <p x-show="!preview" class="text-sm text-muted-foreground">Choose a reader to see exactly what leaves this workspace.</p>
+          <ul x-show="preview" class="divide-y divide-border">
+            <template x-for="p in (preview ? preview.facts : [])" :key="p.key">
+              <li class="flex justify-between gap-4 py-2 text-sm">
+                <span class="text-muted-foreground" x-text="label(p.key)"></span>
+                <span class="text-foreground" x-text="p.value"></span>
+              </li>
+            </template>
+          </ul>
+          <p x-show="preview && preview.facts.length === 0" class="text-sm text-muted-foreground">Nothing is readable at this level yet.</p>
+        </div>
+      </section>
+
+    </div>
+  </template>
+</div>
+
+<script id="cp-labels" type="application/json">{{ labels | tojson }}</script>
+
+<script>
+  document.addEventListener('alpine:init', () => {
+    Alpine.data('companyProfile', () => ({
+      entities: [],
+      entityId: null,
+      newEntityName: '',
+      profile: null,
+      preview: null,
+      draft: {},
+      sources: {},
+      vat: { status: '', number: '' },
+      busy: null,
+      labels: JSON.parse(document.getElementById('cp-labels').textContent),
+      cover: { cover_type: 'public_liability', insurer: '', policy_number: '', indemnity_limit: '', start_date: '', expiry_date: '', certificate_ref: '' },
+
+      label(key) { return this.labels[key] || key; },
+      fact(key) { return (this.profile?.facts || []).find((f) => f.key === key && !f.person_ref); },
+      status(f) {
+        if (!f.confirmed_at) return 'Not confirmed';
+        return (f.stale ? 'Needs reconfirming · ' : 'Confirmed · ') + (f.source || 'no source');
+      },
+
+      async init() {
+        this.entities = await Platform.fetch('/company-profile/api/entities', { silent: true });
+        if (this.entities.length) {
+          this.entityId = this.entities[0].id;
+          await this.load();
+        }
+      },
+
+      async load() {
+        this.profile = await Platform.fetch('/company-profile/api/entities/' + this.entityId + '/profile', { silent: true });
+        this.draft = {};
+        this.sources = {};
+        this.vat = { status: '', number: '' };
+        this.profile.facts.filter((f) => !f.person_ref).forEach((f) => {
+          this.draft[f.key] = f.value;
+          this.sources[f.key] = f.source || '';
+          if (f.key === 'vat_status') {
+            try { this.vat = Object.assign({ status: '', number: '' }, JSON.parse(f.value)); } catch (e) { /* swallow-ok: an unreadable VAT value is shown as not recorded */ }
+          }
+        });
+        this.preview = null;
+      },
+
+      call(path, method, body) {
+        return Platform.fetch('/company-profile' + path, { method, body: body || {}, silent: true });
+      },
+      fail(error, fallback) {
+        Platform.toast.error((error && error.message) || fallback);
+      },
+
+      async addEntity() {
+        this.busy = 'entity';
+        try {
+          const created = await this.call('/api/entities', 'POST', { legal_name: this.newEntityName.trim() });
+          this.newEntityName = '';
+          this.entities = await Platform.fetch('/company-profile/api/entities', { silent: true });
+          this.entityId = created.id;
+          await this.load();
+        } catch (error) { this.fail(error, 'Could not add the legal entity.'); } finally { this.busy = null; }
+      },
+
+      async save(key) {
+        this.busy = key;
+        try {
+          const value = key === 'vat_status'
+            ? { status: this.vat.status, number: this.vat.number }
+            : (this.draft[key] ?? '');
+          await this.call('/api/entities/' + this.entityId + '/facts/' + key, 'PUT',
+            { value, source: this.sources[key] || null, confirm: true });
+          await this.load();
+          Platform.toast.success('Saved and confirmed.');
+        } catch (error) { this.fail(error, 'Could not save this field.'); } finally { this.busy = null; }
+      },
+
+      async setVisibility(key, visibility, event) {
+        try {
+          await this.call('/api/entities/' + this.entityId + '/facts/' + key + '/visibility', 'PUT', { visibility });
+          await this.load();
+        } catch (error) {
+          event.target.value = this.fact(key)?.visibility || 'private';
+          this.fail(error, 'Could not change who can read this field.');
+        }
+      },
+
+      async setCoverVisibility(cover, visibility, event) {
+        try {
+          await this.call('/api/insurance/' + cover.id + '/visibility', 'PUT', { visibility });
+          await this.load();
+        } catch (error) {
+          event.target.value = cover.visibility;
+          this.fail(error, 'Could not change who can read this insurance entry.');
+        }
+      },
+
+      async addCover() {
+        this.busy = 'cover';
+        try {
+          const body = Object.fromEntries(Object.entries(this.cover).map(([k, v]) => [k, v === '' ? null : v]));
+          body.source = this.cover.certificate_ref ? 'Certificate ' + this.cover.certificate_ref : null;
+          body.confirm = Boolean(body.source);
+          await this.call('/api/entities/' + this.entityId + '/insurance', 'POST', body);
+          this.cover = { cover_type: 'public_liability', insurer: '', policy_number: '', indemnity_limit: '', start_date: '', expiry_date: '', certificate_ref: '' };
+          await this.load();
+          Platform.toast.success('Insurance recorded.');
+        } catch (error) { this.fail(error, 'Could not record the insurance.'); } finally { this.busy = null; }
+      },
+
+      async loadPreview(scope) {
+        try {
+          this.preview = await Platform.fetch('/company-profile/api/preview?scope=' + scope + '&entity_id=' + this.entityId, { silent: true });
+        } catch (error) { this.fail(error, 'Could not load the preview.'); }
+      },
+    }));
+  });
+</script>
+{% endblock %}

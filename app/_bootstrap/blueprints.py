@@ -247,6 +247,10 @@ def _register_optional_standalone(app):
         # scope comes from the share row, never from the URL. See the module
         # docstring in app/modules/sharing/routes.py.
         ("app.modules.sharing.routes", "artefact_share_bp", None),
+        # Company Brain Slice 1: seller-side supplier profile (legal entities,
+        # evidenced facts, insurance, visibility, audit). Blueprint carries its
+        # own /company-profile prefix.
+        ("app.modules.company_profile.routes", "company_profile_bp", None),
         # System of record per data entity, undeclared copies, master data
         # domain register and the logical-model standards check. Tier-
         # independent: the blueprint carries its own /data-governance prefix.

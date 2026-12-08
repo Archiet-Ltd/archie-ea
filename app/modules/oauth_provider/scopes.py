@@ -25,6 +25,9 @@ MCP_SCOPE_PREFIX = "mcp:"
 
 API_READ_SCOPE = "api:read"
 MCP_READ_SCOPE = "mcp:read"
+# Owner-consented read of the company profile's shared facts (ECB-04). It adds
+# to mcp:read and never replaces it; only an Org admin may grant it.
+MCP_READ_SHARED_SCOPE = "mcp:read:shared"
 
 # The only scopes a client-credentials grant may ever issue.
 API_SCOPES = (API_READ_SCOPE,)
