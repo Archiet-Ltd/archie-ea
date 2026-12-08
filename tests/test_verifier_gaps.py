@@ -257,8 +257,6 @@ def test_g7_post_gap_with_requirement_id_links_requirement(client, db_session, m
     # Read back the requirement and verify it shows the link to the gap
     r_req_get = client.get("/api/v1/verifier/requirements", headers=_auth(secret))
     assert r_req_get.status_code == 200
-    reqs = r_req_get.get_json()["data"]
-    req = next(r for r in reqs if r["id"] == req_id)
     # The requirement should have a gap link (implementation detail: check custom_properties or a gap_id field)
     # Since the spec says "the requirement read back shows the link to the gap",
     # we check that the gap element's custom_properties references the requirement
