@@ -102089,7 +102089,7 @@
   "controls_mutating": 757,
   "pages": 472,
   "pages_without_parameters": 342,
-  "routes": 3809,
+  "routes": 3817,
   "templates": 692,
   "templates_not_reached_by_a_route": 110
  },
@@ -142362,6 +142362,25 @@
    ],
    "page": false,
    "rule": "/enterprise/compliance",
+   "template_unresolved": [],
+   "templates": [],
+   "templates_missing": []
+  },
+  {
+   "blueprint": "enterprise_crud",
+   "closure": [],
+   "endpoint": "enterprise_crud.confirm_requirement",
+   "guards": [
+    "login_required"
+   ],
+   "has_parameters": true,
+   "id": "enterprise_crud.confirm_requirement /enterprise/requirements/<int:element_id>/confirm",
+   "login_required": true,
+   "methods": [
+    "POST"
+   ],
+   "page": false,
+   "rule": "/enterprise/requirements/<int:element_id>/confirm",
    "template_unresolved": [],
    "templates": [],
    "templates_missing": []
@@ -183105,6 +183124,145 @@
    ],
    "page": false,
    "rule": "/api/vendors/vendors/",
+   "template_unresolved": [],
+   "templates": [],
+   "templates_missing": []
+  },
+  {
+   "blueprint": "verifier",
+   "closure": [],
+   "endpoint": "verifier.claim_work_package",
+   "guards": [
+    "require_scope",
+    "require_verifier_org"
+   ],
+   "has_parameters": false,
+   "id": "verifier.claim_work_package /api/v1/verifier/work-packages",
+   "login_required": true,
+   "methods": [
+    "POST"
+   ],
+   "page": false,
+   "rule": "/api/v1/verifier/work-packages",
+   "template_unresolved": [],
+   "templates": [],
+   "templates_missing": []
+  },
+  {
+   "blueprint": "verifier",
+   "closure": [],
+   "endpoint": "verifier.deliver_work_package",
+   "guards": [
+    "require_scope",
+    "require_verifier_org"
+   ],
+   "has_parameters": true,
+   "id": "verifier.deliver_work_package /api/v1/verifier/work-packages/<int:task_id>/deliver",
+   "login_required": true,
+   "methods": [
+    "POST"
+   ],
+   "page": false,
+   "rule": "/api/v1/verifier/work-packages/<int:task_id>/deliver",
+   "template_unresolved": [],
+   "templates": [],
+   "templates_missing": []
+  },
+  {
+   "blueprint": "verifier",
+   "closure": [],
+   "endpoint": "verifier.get_gap",
+   "guards": [
+    "require_scope"
+   ],
+   "has_parameters": true,
+   "id": "verifier.get_gap /api/v1/verifier/gaps/<int:element_id>",
+   "login_required": true,
+   "methods": [
+    "GET"
+   ],
+   "page": false,
+   "rule": "/api/v1/verifier/gaps/<int:element_id>",
+   "template_unresolved": [],
+   "templates": [],
+   "templates_missing": []
+  },
+  {
+   "blueprint": "verifier",
+   "closure": [],
+   "endpoint": "verifier.list_requirements",
+   "guards": [
+    "require_scope",
+    "require_verifier_org"
+   ],
+   "has_parameters": false,
+   "id": "verifier.list_requirements /api/v1/verifier/requirements",
+   "login_required": true,
+   "methods": [
+    "GET"
+   ],
+   "page": false,
+   "rule": "/api/v1/verifier/requirements",
+   "template_unresolved": [],
+   "templates": [],
+   "templates_missing": []
+  },
+  {
+   "blueprint": "verifier",
+   "closure": [],
+   "endpoint": "verifier.post_gap",
+   "guards": [
+    "require_scope",
+    "require_verifier_org"
+   ],
+   "has_parameters": false,
+   "id": "verifier.post_gap /api/v1/verifier/gaps",
+   "login_required": true,
+   "methods": [
+    "POST"
+   ],
+   "page": false,
+   "rule": "/api/v1/verifier/gaps",
+   "template_unresolved": [],
+   "templates": [],
+   "templates_missing": []
+  },
+  {
+   "blueprint": "verifier",
+   "closure": [],
+   "endpoint": "verifier.post_requirement",
+   "guards": [
+    "require_scope",
+    "require_verifier_org"
+   ],
+   "has_parameters": false,
+   "id": "verifier.post_requirement /api/v1/verifier/requirements",
+   "login_required": true,
+   "methods": [
+    "POST"
+   ],
+   "page": false,
+   "rule": "/api/v1/verifier/requirements",
+   "template_unresolved": [],
+   "templates": [],
+   "templates_missing": []
+  },
+  {
+   "blueprint": "verifier",
+   "closure": [],
+   "endpoint": "verifier.post_verdict",
+   "guards": [
+    "require_scope",
+    "require_verifier_org"
+   ],
+   "has_parameters": false,
+   "id": "verifier.post_verdict /api/v1/verifier/verdicts",
+   "login_required": true,
+   "methods": [
+    "POST"
+   ],
+   "page": false,
+   "rule": "/api/v1/verifier/verdicts",
    "template_unresolved": [],
    "templates": [],
    "templates_missing": []
