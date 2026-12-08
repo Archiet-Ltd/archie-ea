@@ -292,7 +292,7 @@ class TestAuthorizeParameters:
 
     def test_write_scope_is_no_longer_offered(self, client, app):
         meta = client.get("/.well-known/oauth-authorization-server").get_json()
-        assert meta["scopes_supported"] == ["mcp:read"]
+        assert meta["scopes_supported"] == ["mcp:read", "mcp:read:shared"]
 
     def test_requested_write_scope_is_not_granted(self, client, db_session, make_org, login_as, app):
         from app.modules.oauth_provider.routes import _filter_granted_scopes

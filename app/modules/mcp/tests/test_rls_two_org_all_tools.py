@@ -46,7 +46,7 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 ALL_TOOLS = [
     "ask_impact", "ask_strategy", "ask_portfolio", "ask_programme",
     "ask_risk", "ask_accountability", "get_element", "search_elements",
-    "list_canvases", "get_canvas", "answer",
+    "list_canvases", "get_canvas", "answer", "get_supplier_profile",
 ]
 
 ROLE = "pr455_rls_probe_runtime"
@@ -136,6 +136,7 @@ for eid_tag, eid in (("A", A["element"]), ("B", B["element"])):
     calls.append(("answer", {"question": "impact", "element_id": eid}, eid_tag))
 calls += [("search_elements", {"query": "SECRET", "limit": 200}, "*"),
           ("list_canvases", {}, "*"),
+          ("get_supplier_profile", {}, "*"),
           ("get_canvas", {"canvas_type": "business_model", "canvas_id": A["bmc"]}, "A"),
           ("get_canvas", {"canvas_type": "business_model", "canvas_id": B["bmc"]}, "B"),
           ("get_canvas", {"canvas_type": "business_case", "canvas_id": A["bc"]}, "A"),

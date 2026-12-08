@@ -140,6 +140,9 @@ _MORE_TOOLS = [
     # budget) -- this is its one findable home. "network" matches the icon
     # already used for the Twin map button inside ask.html.
     ("Twin Map", "intelligence_ui.twin_map", "network"),
+    # The evidenced facts an organisation states about itself as a seller
+    # (Entelim Company Brain); kept out of the sidebar budget.
+    ("Company Profile", "company_profile.console", "building-2"),
     # Reached from a Twin map element or an Element properties missing-value
     # row as well; this is its findable home, outside the sidebar budget.
     ("Traceability Check", "intelligence_ui.traceability", "route"),
