@@ -189,7 +189,17 @@ def post_gap():
     from app.models.models import ArchiMateElement
     from app.services.archimate_backbone import create_backbone_element
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    # H1: JSON body must be an object
+    if not isinstance(data, dict):
+        return error_response("Validation failed", code="VALIDATION_ERROR", details={"body": "a JSON object is required"}, status_code=422)
+
+    # H2, H3: name, closing_condition, difference, date, source_ref must be strings (or absent/null)
+    for field in ("name", "closing_condition", "difference", "date", "source_ref"):
+        value = data.get(field)
+        if value is not None and not isinstance(value, str):
+            return error_response("Validation failed", code="VALIDATION_ERROR", details={field: "must be a string"}, status_code=422)
+
     name = (data.get("name") or "").strip()
     closing_condition = (data.get("closing_condition") or "").strip()
 
@@ -198,9 +208,25 @@ def post_gap():
     if not closing_condition:
         return error_response("Validation failed", code="VALIDATION_ERROR", details={"closing_condition": "required"}, status_code=422)
 
+    # H6, H7: closing_condition and difference limited to 20000 characters (inclusive)
+    if len(closing_condition) > 20000:
+        return error_response("Validation failed", code="VALIDATION_ERROR", details={"closing_condition": "must be at most 20000 characters"}, status_code=422)
+
     difference = (data.get("difference") or "").strip()
+    if len(difference) > 20000:
+        return error_response("Validation failed", code="VALIDATION_ERROR", details={"difference": "must be at most 20000 characters"}, status_code=422)
+
     date = (data.get("date") or "").strip()
+
+    # H4, H5: requirement_id must be an integer or string of digits (or absent/null)
     requirement_id = data.get("requirement_id")
+    if requirement_id is not None:
+        if isinstance(requirement_id, int):
+            pass  # valid
+        elif isinstance(requirement_id, str) and requirement_id.isdigit():
+            requirement_id = int(requirement_id)
+        else:
+            return error_response("Validation failed", code="VALIDATION_ERROR", details={"requirement_id": "must be an integer or a string of digits"}, status_code=422)
 
     # If requirement_id provided, verify it exists in the same organisation
     if requirement_id is not None:
