@@ -49,11 +49,23 @@ def _get_gap(client, secret, gap_id):
 
 
 def _run_issue_verifier_key(app, args):
-    """Run the issue-verifier-key CLI command through Flask's test CLI runner."""
-    # Ensure manage.py CLI commands are registered
+    """Run the issue-verifier-key CLI command through Flask's test CLI runner on a fresh app."""
+    from app import create_app
     from manage import register_cli_commands
-    register_cli_commands(app)
-    runner = app.test_cli_runner()
+
+    # Create a fresh app that hasn't handled any requests (avoids shell_context_processor error)
+    fresh_app = create_app("testing")
+    fresh_app.config["TESTING"] = True
+    fresh_app.config["WTF_CSRF_ENABLED"] = False
+
+    # Copy relevant config from the shared app (e.g., IFIOK_VERIFIER_ORG_ID for O5)
+    if "IFIOK_VERIFIER_ORG_ID" in app.config:
+        fresh_app.config["IFIOK_VERIFIER_ORG_ID"] = app.config["IFIOK_VERIFIER_ORG_ID"]
+
+    # Register CLI commands on the fresh app
+    register_cli_commands(fresh_app)
+
+    runner = fresh_app.test_cli_runner()
     return runner.invoke(args=["issue-verifier-key"] + args)
 
 
