@@ -100,6 +100,22 @@ def _requirement_json(element):
     }
 
 
+def _gap_json(element):
+    """Serialize a Gap element for API responses."""
+    props = element.custom_properties or {}
+    return {
+        "id": element.id,
+        "name": element.name,
+        "difference": props.get("difference"),
+        "closing_condition": props.get("closing_condition"),
+        "date": props.get("date"),
+        "requirement_id": props.get("requirement_id"),
+        "status": element.status,
+        "source_kind": element.source_kind,
+        "source_ref": element.source_ref,
+    }
+
+
 @verifier_bp.route("/requirements", methods=["POST"])
 @api_key_auth
 @require_scope(VERIFIER_SCOPE)
@@ -162,6 +178,92 @@ def list_requirements():
         .all()
     )
     return success_response([_requirement_json(e) for e in elements])
+
+
+@verifier_bp.route("/gaps", methods=["POST"])
+@api_key_auth
+@require_scope(VERIFIER_SCOPE)
+@require_verifier_org
+def post_gap():
+    """Store a verifier-posted gap as a Proposed Gap element."""
+    from app.models.models import ArchiMateElement
+    from app.services.archimate_backbone import create_backbone_element
+
+    data = request.get_json(silent=True) or {}
+    name = (data.get("name") or "").strip()
+    closing_condition = (data.get("closing_condition") or "").strip()
+
+    if not name:
+        return error_response("Validation failed", code="VALIDATION_ERROR", details={"name": "required"}, status_code=422)
+    if not closing_condition:
+        return error_response("Validation failed", code="VALIDATION_ERROR", details={"closing_condition": "required"}, status_code=422)
+
+    difference = (data.get("difference") or "").strip()
+    date = (data.get("date") or "").strip()
+    requirement_id = data.get("requirement_id")
+
+    # If requirement_id provided, verify it exists in the same organisation
+    if requirement_id is not None:
+        req_element = ArchiMateElement.query.filter_by(
+            id=requirement_id, type="Requirement", organization_id=g.current_org_id
+        ).first()
+        if req_element is None:
+            return error_response("Validation failed", code="VALIDATION_ERROR", details={"requirement_id": "requirement not found in this organisation"}, status_code=422)
+
+    # Build description from the gap fields
+    description_parts = []
+    if difference:
+        description_parts.append(f"Difference: {difference}")
+    if closing_condition:
+        description_parts.append(f"Closing condition: {closing_condition}")
+    if date:
+        description_parts.append(f"Date: {date}")
+    if requirement_id:
+        description_parts.append(f"Linked requirement: {requirement_id}")
+
+    element = create_backbone_element(
+        element_type="Gap",
+        layer="Implementation",
+        name=name[:500],
+        description="\n".join(description_parts) if description_parts else name,
+        organization_id=g.current_org_id,
+    )
+    element.status = "Proposed"
+    element.source_kind = "assistant"
+    element.source_ref = str(data.get("source_ref") or g.api_key.label)
+    element.source_label = g.api_key.label
+
+    # Store gap-specific fields in custom_properties
+    props = {
+        "source_model": "Gap",
+        "difference": difference,
+        "closing_condition": closing_condition,
+        "date": date,
+    }
+    if requirement_id is not None:
+        props["requirement_id"] = requirement_id
+    element.custom_properties = props
+
+    db.session.commit()
+
+    logger.info("verifier posted Proposed gap id=%s org=%s", element.id, g.current_org_id)
+    return success_response(_gap_json(element), status_code=201)
+
+
+@verifier_bp.route("/gaps/<int:element_id>", methods=["GET"])
+@api_key_auth
+@require_scope(VERIFIER_SCOPE)
+def get_gap(element_id):
+    """Retrieve a Gap element by ID for the key's organisation."""
+    from app.models.models import ArchiMateElement
+
+    element = ArchiMateElement.query.filter_by(
+        id=element_id, type="Gap", organization_id=g.current_org_id
+    ).first()
+    if element is None:
+        return not_found_response("Gap")
+
+    return success_response(_gap_json(element))
 
 
 @verifier_bp.route("/verdicts", methods=["POST"])
