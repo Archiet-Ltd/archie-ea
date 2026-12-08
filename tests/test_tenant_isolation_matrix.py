@@ -137,6 +137,12 @@ INTENTIONALLY_GLOBAL = {
         "existing nullable-org rows, which is its own deliberate change, "
         "not something to fold into documenting the current state"
     ),
+    "VerifierApiKey": (
+        "the programme key is looked up by its hash before the organisation is known, "
+        "so the lookup cannot be filtered by an organisation; the row names the "
+        "organisation it is issued for and the verifier routes read that organisation "
+        "from the key"
+    ),
 }
 
 
