@@ -31,7 +31,6 @@ from sqlalchemy.pool import NullPool
 REPO = Path(__file__).resolve().parents[1]
 VERIFIER_RLS_MIGRATION_PATH = REPO / "migrations" / "versions" / "20261208_verifier_tables_rls.py"
 RUNTIME_ROLE = "archie_rls_test_runtime"
-RUNTIME_PASSWORD = "testpassword"  # fixed password for the pre-created test role
 
 
 def _load_migration(path, name):
@@ -104,18 +103,39 @@ def fenced(app, _schema):
         url = db.engine.url
 
     owner = create_engine(url, poolclass=NullPool)
+    # Generate a random password for this test run (matches test_row_level_security.py behavior)
+    runtime_password = uuid.uuid4().hex
+    # Fixed fallback password used when ALTER ROLE fails (no CREATEROLE privilege)
+    FALLBACK_PASSWORD = "testpassword"
     with owner.begin() as connection:
         exists = connection.execute(
             text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": RUNTIME_ROLE}
         ).scalar()
         if not exists:
             connection.execute(text(f"CREATE ROLE {RUNTIME_ROLE}"))  # nosec B608 - module constant
+            # Set attributes only on creation (requires CREATEROLE, not SUPERUSER)
             connection.execute(
                 text(
-                    f"ALTER ROLE {RUNTIME_ROLE} WITH LOGIN PASSWORD '{RUNTIME_PASSWORD}' "  # nosec B608 - test-only role, generated password
+                    f"ALTER ROLE {RUNTIME_ROLE} WITH LOGIN PASSWORD '{runtime_password}' "  # nosec B608 - test-only role, generated password
                     "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
                 )
             )
+            # Use the generated password since we created the role
+            effective_password = runtime_password
+        else:
+            # Role exists: try to update the password in a savepoint (requires CREATEROLE + ADMIN OPTION)
+            # If it fails, fall back to the known fixed password
+            savepoint = connection.begin_nested()
+            try:
+                connection.execute(
+                    text(f"ALTER ROLE {RUNTIME_ROLE} WITH PASSWORD '{runtime_password}'")  # nosec B608 - test-only role, generated password
+                )
+                savepoint.commit()
+                effective_password = runtime_password
+            except Exception:
+                savepoint.rollback()
+                # No CREATEROLE/ADMIN OPTION: use the fallback password the role already has
+                effective_password = FALLBACK_PASSWORD
         connection.execute(text(f"GRANT USAGE ON SCHEMA public TO {RUNTIME_ROLE}"))
         connection.execute(
             text(f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {RUNTIME_ROLE}")
@@ -146,7 +166,7 @@ def fenced(app, _schema):
     _apply_verifier_policies(owner)
 
     runtime = create_engine(
-        url.set(username=RUNTIME_ROLE, password=RUNTIME_PASSWORD), poolclass=NullPool
+        url.set(username=RUNTIME_ROLE, password=effective_password), poolclass=NullPool
     )
     yield FencedEnv(owner, runtime)
     runtime.dispose()
@@ -168,18 +188,39 @@ def fenced_with_optional_disable(app, _schema):
     disable_fence = os.environ.get("FENCE_TEST_DISABLE_FENCE") == "1"
 
     owner = create_engine(url, poolclass=NullPool)
+    # Generate a random password for this test run (matches test_row_level_security.py behavior)
+    runtime_password = uuid.uuid4().hex
+    # Fixed fallback password used when ALTER ROLE fails (no CREATEROLE privilege)
+    FALLBACK_PASSWORD = "testpassword"
     with owner.begin() as connection:
         exists = connection.execute(
             text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": RUNTIME_ROLE}
         ).scalar()
         if not exists:
             connection.execute(text(f"CREATE ROLE {RUNTIME_ROLE}"))  # nosec B608 - module constant
+            # Set attributes only on creation (requires CREATEROLE, not SUPERUSER)
             connection.execute(
                 text(
-                    f"ALTER ROLE {RUNTIME_ROLE} WITH LOGIN PASSWORD '{RUNTIME_PASSWORD}' "  # nosec B608 - test-only role, generated password
+                    f"ALTER ROLE {RUNTIME_ROLE} WITH LOGIN PASSWORD '{runtime_password}' "  # nosec B608 - test-only role, generated password
                     "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
                 )
             )
+            # Use the generated password since we created the role
+            effective_password = runtime_password
+        else:
+            # Role exists: try to update the password in a savepoint (requires CREATEROLE + ADMIN OPTION)
+            # If it fails, fall back to the known fixed password
+            savepoint = connection.begin_nested()
+            try:
+                connection.execute(
+                    text(f"ALTER ROLE {RUNTIME_ROLE} WITH PASSWORD '{runtime_password}'")  # nosec B608 - test-only role, generated password
+                )
+                savepoint.commit()
+                effective_password = runtime_password
+            except Exception:
+                savepoint.rollback()
+                # No CREATEROLE/ADMIN OPTION: use the fallback password the role already has
+                effective_password = FALLBACK_PASSWORD
         connection.execute(text(f"GRANT USAGE ON SCHEMA public TO {RUNTIME_ROLE}"))
         connection.execute(
             text(f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {RUNTIME_ROLE}")
@@ -214,7 +255,7 @@ def fenced_with_optional_disable(app, _schema):
         _disable_verifier_rls(owner)
 
     runtime = create_engine(
-        url.set(username=RUNTIME_ROLE, password=RUNTIME_PASSWORD), poolclass=NullPool
+        url.set(username=RUNTIME_ROLE, password=effective_password), poolclass=NullPool
     )
     try:
         yield FencedEnv(owner, runtime)
@@ -232,6 +273,10 @@ class World:
     def __init__(self, fenced_env):
         self.fenced = fenced_env
         self.org_ids = []
+        self.verifier_key_ids = []
+        self.archimate_element_ids = []
+        self.requirement_task_ids = []
+        self.verdict_ids = []
 
     def org(self, label):
         suffix = uuid.uuid4().hex[:10]
@@ -253,10 +298,35 @@ class World:
         test_row_level_security.py, we disable the trigger, delete the outbox
         rows for our test organisations, re-enable the trigger, then delete
         the organisations themselves.
+
+        Additionally, explicitly delete verifier-table rows in FK order:
+        verdicts -> requirement_tasks -> archimate_elements -> verifier_api_keys -> organizations
         """
-        if not self.org_ids:
+        if not self.org_ids and not self.verifier_key_ids and not self.archimate_element_ids \
+           and not self.requirement_task_ids and not self.verdict_ids:
             return
         with self.fenced.owner.begin() as connection:
+            # Delete in FK order: children before parents
+            if self.verdict_ids:
+                connection.execute(
+                    text("DELETE FROM verdicts WHERE id = ANY(:v)"),
+                    {"v": self.verdict_ids},
+                )
+            if self.requirement_task_ids:
+                connection.execute(
+                    text("DELETE FROM requirement_tasks WHERE id = ANY(:v)"),
+                    {"v": self.requirement_task_ids},
+                )
+            if self.archimate_element_ids:
+                connection.execute(
+                    text("DELETE FROM archimate_elements WHERE id = ANY(:v)"),
+                    {"v": self.archimate_element_ids},
+                )
+            if self.verifier_key_ids:
+                connection.execute(
+                    text("DELETE FROM verifier_api_keys WHERE id = ANY(:v)"),
+                    {"v": self.verifier_key_ids},
+                )
             # The outbox is append-only by trigger; the test database owner lifts that here only.
             connection.execute(text("ALTER TABLE transformation_outbox_events DISABLE TRIGGER USER"))
             connection.execute(
@@ -264,7 +334,8 @@ class World:
                 {"o": self.org_ids},
             )
             connection.execute(text("ALTER TABLE transformation_outbox_events ENABLE TRIGGER USER"))
-            connection.execute(text("DELETE FROM organizations WHERE id = ANY(:o)"), {"o": self.org_ids})
+            if self.org_ids:
+                connection.execute(text("DELETE FROM organizations WHERE id = ANY(:o)"), {"o": self.org_ids})
 
 
 @pytest.fixture
@@ -349,13 +420,15 @@ def _list_requirements(client, secret):
 # CASES WITH RLS ENABLED (the fenced fixture)
 # ======================================================================
 
-def test_case_1_org_a_key_posts_and_lists_requirement(app, fenced, world, client, db_session):
+def test_case_1_org_a_key_posts_and_lists_requirement(app, fenced, world, client, db_session, monkeypatch):
     """Case 1: org A programme key posts a requirement task via the verifier route -> 201, and the same key lists it."""
     org_a = world.org("a")
-    app.config["IFIOK_VERIFIER_ORG_ID"] = org_a
+    # Use monkeypatch to restore IFIOK_VERIFIER_ORG_ID after the test
+    monkeypatch.setitem(app.config, "IFIOK_VERIFIER_ORG_ID", org_a)
 
     # Issue a verifier key for org A via owner engine (real commit)
-    _, secret_a = _issue_key_via_owner(fenced.owner, org_a)
+    key_a, secret_a = _issue_key_via_owner(fenced.owner, org_a)
+    world.verifier_key_ids.append(key_a.id)
 
     # Run the app under the runtime role
     from app import db as app_db
@@ -371,6 +444,7 @@ def test_case_1_org_a_key_posts_and_lists_requirement(app, fenced, world, client
             r = _post_requirement(client, secret_a)
             assert r.status_code == 201, r.get_data(as_text=True)
             req_id = r.get_json()["data"]["id"]
+            world.archimate_element_ids.append(req_id)
 
             # List requirements with the same key
             r_list = _list_requirements(client, secret_a)
@@ -384,12 +458,13 @@ def test_case_1_org_a_key_posts_and_lists_requirement(app, fenced, world, client
             app_db.session.remove()
 
 
-def test_case_2_org_a_key_posts_verdict(app, fenced, world, client, db_session):
+def test_case_2_org_a_key_posts_verdict(app, fenced, world, client, db_session, monkeypatch):
     """Case 2: org A key posts a verdict on that task -> 201."""
     org_a = world.org("a")
-    app.config["IFIOK_VERIFIER_ORG_ID"] = org_a
+    monkeypatch.setitem(app.config, "IFIOK_VERIFIER_ORG_ID", org_a)
 
-    _, secret_a = _issue_key_via_owner(fenced.owner, org_a)
+    key_a, secret_a = _issue_key_via_owner(fenced.owner, org_a)
+    world.verifier_key_ids.append(key_a.id)
 
     from app import db as app_db
     engines = app_db._app_engines[app]
@@ -403,19 +478,21 @@ def test_case_2_org_a_key_posts_verdict(app, fenced, world, client, db_session):
             r_req = _post_requirement(client, secret_a)
             assert r_req.status_code == 201, r_req.get_data(as_text=True)
             req_id = r_req.get_json()["data"]["id"]
+            world.archimate_element_ids.append(req_id)
 
             # Post a verdict on that requirement
             r_verdict = _post_verdict(client, secret_a, req_id)
             assert r_verdict.status_code == 201, r_verdict.get_data(as_text=True)
             verdict_id = r_verdict.get_json()["data"]["verdict_id"]
             assert verdict_id is not None
+            world.verdict_ids.append(verdict_id)
     finally:
         engines[None] = original
         with app.app_context():
             app_db.session.remove()
 
 
-def test_case_3_org_a_key_sees_only_own_rows(app, fenced_with_optional_disable, world_with_optional_disable, client, db_session):
+def test_case_3_org_a_key_sees_only_own_rows(app, fenced_with_optional_disable, world_with_optional_disable, client, db_session, monkeypatch):
     """Case 3: org A key (verifier org) lists requirements -> only org A's rows, not org B's rows.
 
     When FENCE_TEST_DISABLE_FENCE=1, the route still filters by organisation
@@ -424,10 +501,11 @@ def test_case_3_org_a_key_sees_only_own_rows(app, fenced_with_optional_disable, 
     """
     org_a = world_with_optional_disable.org("a")
     org_b = world_with_optional_disable.org("b")
-    app.config["IFIOK_VERIFIER_ORG_ID"] = org_a
+    monkeypatch.setitem(app.config, "IFIOK_VERIFIER_ORG_ID", org_a)
 
     # Key for org A (the verifier org)
-    _, secret_a = _issue_key_via_owner(fenced_with_optional_disable.owner, org_a)
+    key_a, secret_a = _issue_key_via_owner(fenced_with_optional_disable.owner, org_a)
+    world_with_optional_disable.verifier_key_ids.append(key_a.id)
 
     from app import db as app_db
     engines = app_db._app_engines[app]
@@ -441,6 +519,7 @@ def test_case_3_org_a_key_sees_only_own_rows(app, fenced_with_optional_disable, 
             r_a = _post_requirement(client, secret_a)
             assert r_a.status_code == 201, r_a.get_data(as_text=True)
             req_id_a = r_a.get_json()["data"]["id"]
+            world_with_optional_disable.archimate_element_ids.append(req_id_a)
 
             # Create a requirement in org B directly in the database (bypassing API)
             with fenced_with_optional_disable.owner.begin() as connection:
@@ -451,6 +530,7 @@ def test_case_3_org_a_key_sees_only_own_rows(app, fenced_with_optional_disable, 
                     ),
                     {"o": org_b},
                 ).scalar_one()
+            world_with_optional_disable.archimate_element_ids.append(req_id_b)
 
             # Org A's key lists requirements - should see only org A's row
             r_list = _list_requirements(client, secret_a)
@@ -489,7 +569,9 @@ def test_case_4_raw_query_no_org_returns_zero_rows(fenced_with_optional_disable,
             ),
             {"o": org_a},
         ).scalar_one()
+    world_with_optional_disable.archimate_element_ids.append(req_id)
 
+    with fenced_with_optional_disable.owner.begin() as connection:
         # Create a requirement_task for org A
         task_id = connection.execute(
             text(
@@ -498,7 +580,9 @@ def test_case_4_raw_query_no_org_returns_zero_rows(fenced_with_optional_disable,
             ),
             {"r": req_id, "o": org_a},
         ).scalar_one()
+    world_with_optional_disable.requirement_task_ids.append(task_id)
 
+    with fenced_with_optional_disable.owner.begin() as connection:
         # Create a verdict for org A
         verdict_id = connection.execute(
             text(
@@ -507,6 +591,7 @@ def test_case_4_raw_query_no_org_returns_zero_rows(fenced_with_optional_disable,
             ),
             {"r": req_id, "o": org_a},
         ).scalar_one()
+    world_with_optional_disable.verdict_ids.append(verdict_id)
 
     # Query as runtime role with NO organisation set
     with fenced_with_optional_disable.runtime_tx(None) as connection:
