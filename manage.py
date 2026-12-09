@@ -56,7 +56,11 @@ from config import Config
 
 
 def register_cli_commands(app):
-    """Register all CLI commands with the Flask app."""
+    """Register all CLI commands with the Flask app. Idempotent."""
+    # Avoid re-registering shell_context_processor after first request
+    if getattr(app, "_cli_commands_registered", False):
+        return
+    app._cli_commands_registered = True
 
     @app.shell_context_processor
     def make_shell_context():
@@ -69,6 +73,42 @@ def register_cli_commands(app):
 
         tests = unittest.TestLoader().discover("tests")
         unittest.TextTestRunner(verbosity=2).run(tests)
+
+    @app.cli.command("issue-verifier-key")
+    @click.option("--email", help="Email of the user whose organisation the key will be issued for.")
+    def issue_verifier_key(email):
+        """Issue the verifier API key (ENT-V) for an organisation.
+
+        Prints the secret EXACTLY ONCE, to the operator running this command. The
+        secret is never stored (only its SHA-256 hash) and cannot be recovered;
+        give it to the verifier over a secure channel and do not log or paste it.
+
+        With --email: the key is issued for that user's organisation.
+        Without --email: the key is issued for IFIOK_VERIFIER_ORG_ID (default 68).
+        """
+        import click
+        from flask import current_app
+
+        from app.models.verifier_api_key import VerifierApiKey
+        from app.models.user import User
+
+        if email:
+            user = User.query.filter_by(email=email).first()
+            if user is None:
+                click.echo(f"No user found with email: {email}", err=True)
+                raise SystemExit(1)
+            org_id = user.organization_id
+        else:
+            org_id = current_app.config.get("IFIOK_VERIFIER_ORG_ID", 68)
+        label = "ifiok-verifier"
+
+        key, secret = VerifierApiKey.issue(organization_id=org_id, label=label)
+        db.session.add(key)
+        db.session.commit()
+        click.echo(f"Issued verifier key id={key.id} org={org_id} scope='verifier:write'.")
+        click.echo(f"Set IFIOK_VERIFIER_ORG_ID={org_id} in your environment to use this key.")
+        click.echo("SECRET (shown once; store it securely, it cannot be recovered):")
+        click.echo(secret)
 
     @app.cli.command()
     def init_db():
