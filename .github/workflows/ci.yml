@@ -454,6 +454,8 @@ jobs:
       # tests/test_ci_nav_verification_lifecycle.py fails when this, the
       # matrix and the tests job's combine count disagree.
       CI_SHARD_TOTAL: "8"
+      # This job runs the connector step on shard 0, so shard 0 gets less work.
+      CI_SHARD_0_CONNECTOR_STEP: "1"
       # Tests listed in scripts/ci/quarantine.txt are deselected here and run,
       # reported but not blocking, in the quarantine job.
       CI_QUARANTINE_MODE: exclude
