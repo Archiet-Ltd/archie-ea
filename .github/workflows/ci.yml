@@ -1785,7 +1785,10 @@ jobs:
             SERVER_PID=$!
             for _ in $(seq 1 60); do
               kill -0 "$SERVER_PID" 2>/dev/null || break
-              if curl -sf -o /dev/null "http://127.0.0.1:$APP_PORT/account/login"; then ready=1; break; fi
+              # Our own log only says "Running on" once this process owns the port,
+              # so a 200 from another job's server on the same port is not accepted.
+              if grep -q "Running on http://127.0.0.1:$APP_PORT" "$RUNNER_TEMP/walkthrough-server.log" \
+                  && curl -sf -o /dev/null "http://127.0.0.1:$APP_PORT/account/login"; then ready=1; break; fi
               sleep 5
             done
             [ "$ready" = 1 ] && break
