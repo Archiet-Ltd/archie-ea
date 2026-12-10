@@ -79,6 +79,13 @@ whose `approval_status` is not `approved`. Each bucket
 (`docs/buckets/<slug>/`) holds all artifacts for one task; reset context
 between roles rather than carrying one role's conversation into the next.
 
+The `handoff-records` gate now reads `docs/handoffs/`: a record approved with
+unmet conditions, or acted on while its upstream handoff is unapproved, fails
+the build. Requirements for Entelim itself live in `docs/se/requirements.json`,
+each with a measure and verification evidence checked by `requirements-trace`.
+How both tailor NASA's systems engineering processes, and which steps remain
+unenforced, is in [`docs/SE_PROCESS.md`](docs/SE_PROCESS.md).
+
 The standalone browser QA agent (`qa/qa-config.yml`) and Kilo Code
 (`kilo.jsonc`) referenced by earlier drafts of this workflow are **not
 installed** on the machine this was set up on (Node.js/npm missing) — see
@@ -164,16 +171,17 @@ check_role_gate_coverage.py` measures that count.
 
 **Corrected 20 Sep 2026 — the 3 Sep 2026 correction below is itself stale.**
 `check_role_gate_coverage.py` is registered in `scripts/verify.py`'s
-`build_gates()` as the `role-gate-coverage` gate (ratchet, currently 7) and
+`build_gates()` as the `role-gate-coverage` gate (ratchet, currently 6) and
 runs as part of both `python scripts/verify.py` and `--tag static`, so a role
-gaining an eighth zero-gate entry now fails the build. The paragraph that
+gaining a seventh zero-gate entry now fails the build. The paragraph that
 used to stand here claimed otherwise; that claim was checked directly against
-the registered gate list and found false. Seven roles genuinely read zero
-today (product architect, business architect, service designer, integration
+the registered gate list and found false. Six roles genuinely read zero
+today (product architect, business architect, integration
 architect, UI/interaction architect, information architect, content
 designer, per `DELIVERY_CONTRACT.md`'s own table) — the ratchet holds that
 number from growing, it does not close the gap. Closing it is separate,
-future work.
+future work. (Service designer left the list on 10 Dec 2026 when the
+`handoff-records` gate took the `handoff` tag.)
 
 This explicitly covers **destructive data operations** when they are the correct
 remediation — deduplication, purging corrupt rows, dropping invalid
@@ -507,7 +515,7 @@ counts only the families in `BANNED_FAMILIES` (`scripts/check_design_tokens.py`)
 `orange` or `cyan` class is right per DESIGN.md but moves this number by zero, and a
 line carrying a `token-migration-ok` marker is already excluded from the count.
 
-**All 73 gates, in registry order (`scripts/verify.py`, `build_gates`) — this table
+**All 75 gates, in registry order (`scripts/verify.py`, `build_gates`) — this table
 is a snapshot, not generated. Run `grep -oE '^\s*Gate\("[a-z-]+"' scripts/verify.py`
 to reconfirm the count before trusting it:**
 
@@ -536,7 +544,9 @@ to reconfirm the count before trusting it:**
 | `llm-boundary` | a codegen emitter calling an LLM directly | ratchet @ 0 |
 | `evidence-contract` | behavioural changes/checkers missing evidence or provenance | ratchet @ 29 |
 | `untyped-property-writes` | direct ArchiMate element property writes bypassing the typed writer | ratchet @ 1 |
-| `role-gate-coverage` | a declared delivery role resolving to no verifier gate | ratchet @ 7 |
+| `role-gate-coverage` | a declared delivery role resolving to no verifier gate | ratchet @ 6 |
+| `handoff-records` | a docs/handoffs record that is malformed, approved with unmet conditions, or acted on while its upstream handoff is unapproved | ratchet @ 3 (history; new records must be clean) |
+| `requirements-trace` | a requirement in docs/se/requirements.json with no measure, or verification evidence (file or registered gate) that does not exist | must be 0 |
 | `ai-evidence-rules` | an AI persona missing evidence/no-fabrication rules | must be 0 |
 | `ai-tool-guard` | an AI mutating tool bypassing permission/approval classification | must be 0 |
 | `ai-untrusted-content` | retrieved AI context entering a system prompt without fencing | must be 0 |
