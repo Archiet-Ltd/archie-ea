@@ -251,6 +251,7 @@ scripts/check_*.py
 !scripts/check_reverse_trace.py
 !scripts/check_risks_trace.py
 !scripts/check_review_events.py
+!scripts/check_verdicts.py
 scripts/patch_*.py
 scripts/find_*.py
 scripts/delete_*.py

@@ -104,7 +104,7 @@ not represented as qualification evidence.
 | product architect | `product`, `journey` | 0 |
 | business architect | `business` | 0 |
 | service designer | `handoff` | 2 |
-| data / evidence analyst | `evidence` | 4 |
+| data / evidence analyst | `evidence` | 5 |
 | integration architect | `integration` | 0 |
 | UI / interaction architect | `rendered` | 0 |
 | information architect | `wayfinding` | 0 |

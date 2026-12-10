@@ -105,6 +105,7 @@ Conventions for the register:
 | `reverse-trace` | ratchet | every gate and browser journey is cited by a requirement; the count of those that are not can only fall |
 | `risks-trace` | zero | every delivery risk is rated, owned by a persona and answered |
 | `review-events` | ratchet | approved requirements, design and readiness handoffs carry an independent review |
+| `verdicts-trace` | zero | every pipeline verdict names a real requirement and records its frozen test failing with the change off and passing with it on |
 | `handoff-records` | ratchet | handoff records follow `handoff-schema.json` and the approval rule |
 | `evidence-contract` (requirement rule) | ratchet | a commit that changes behaviour under `app/` carries `Requirement: ENT-REQ-nnn` or `Requirement: none <reason>` |
 
@@ -120,6 +121,30 @@ All run in `python scripts/verify.py`, and all but the commit rule run in
 accepted, closed), a mitigation, and optionally `threatens`, the requirement ids
 put at risk. A mitigated or closed risk cites evidence that exists; an open risk
 at high impact states its mitigation plan; an accepted risk gives its reason.
+
+### Autonomous delivery pipeline
+
+The build machines run a brief-driven pipeline that writes a frozen test, has
+two builders answer it, runs the test with the change switched off, and has an
+independent family review the result. It joins the process above in three ways.
+
+- **A requirement id in every brief.** A brief carries `Requirement ID:
+  ENT-REQ-nnn`. The stage gate refuses a brief whose id is not in
+  `docs/se/requirements.json`, and the commits it produces carry the matching
+  `Requirement:` trailer.
+- **A verdict per delivered brief.** After the last step succeeds the pipeline
+  writes `docs/se/verdicts/<brief>.json`: the requirement, the base commit, the
+  frozen test and its digest, `fix_off: fail` and `fix_on: pass`.
+  `verdicts-trace` rejects any verdict that names no real requirement or does not
+  record that pair. A requirement is reported verified by its verdict, not by the
+  brief having been delivered.
+- **Full verification before delivery.** The pipeline runs `python
+  scripts/verify.py` on the delivered tree before it writes the verdict, and
+  production deploys still refuse a commit whose required CI checks are not
+  green, then wait for the reviewer's approval.
+
+The pipeline never runs the review roster end to end unattended: a human go-ahead
+remains the checkpoint between roles.
 
 ## Known gaps
 
