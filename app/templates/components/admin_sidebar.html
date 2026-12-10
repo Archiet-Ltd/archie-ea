@@ -204,6 +204,10 @@ Budget: scripts/check_sidebar_links.py renders this per role and counts its link
     </div>
     {% endif %}
 
+    <div data-nav-collapse-wrap class="px-2 group-data-[collapsible=icon]:hidden {% if not ((nav.work|selectattr('open')|list) or (nav.model|selectattr('open')|list)) %}hidden{% endif %}">
+        {% call button(text='Collapse all', variant='ghost', size='sm', attrs_dict={'data-nav-collapse-all': ''}) %}{% endcall %}
+    </div>
+
     {% if nav.work %}
     <div data-testid="nav-work">
     {% call sidebar_group() %}
