@@ -16,6 +16,7 @@
   "_note14": "updated 2026-10-13: untenanted_reads 2633 -> 2361. The ratchet had 272 reads of slack (the measured count on main was 2361 against a limit of 2633; it was 2359 two merged pull requests earlier), so up to 272 new unscoped reads would have passed. The limit is now the measured count; tests/test_check_reuse_register.py pins it so it can only fall.",
   "_note15": "added 2026-10-21: request_field_writes 137 is a NEW measurement of loops under app/ that call setattr(obj, <loop key>, ...), the shape that lets a request body choose which columns are written. It may only fall.",
   "_note16": "added 2026-12-10: handoff_records 3 is a NEW measurement of docs/handoffs records marked approved while listing unmet conditions (two sap-s4 builder rounds and session-invalidation-on-logout). They are history and are left as written; new records must be clean, so it may only fall. role_gate_coverage 7 -> 6 because the handoff tag now resolves to a gate.",
+  "_note17": "added 2026-12-11: reverse_trace 261 is a NEW measurement of registered gates and browser journey files (tests/smoke, tests/journeys) that no requirement cites; review_events 12 is a NEW measurement of approved requirements, design and readiness handoffs that carry no review event. Both are history -- no review is backfilled for a handoff that was never reviewed -- and may only fall. evidence_contract now also counts a behavioural commit with no Requirement trailer; it applies forward only.",
   "ratchets": {
     "undefined_names": 0,
     "redefinitions": 0,
@@ -45,6 +46,8 @@
     "untyped_property_writes": 1,
     "role_gate_coverage": 6,
     "handoff_records": 0,
+    "reverse_trace": 0,
+    "review_events": 0,
     "unregistered_checks": 33,
     "duplicate_breadcrumb": 0,
     "raw_html_escaping": 0,

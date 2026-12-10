@@ -4,7 +4,7 @@
     {
       "id": "ENT-REQ-001",
       "level": "system",
-      "stakeholder": "platform admin",
+      "stakeholder": "platform_admin",
       "statement": "The platform shall return a tenant only its own organisation's records, on every read and write path.",
       "measure": "Cross-organisation rows visible to another tenant: 0.",
       "verification": {
@@ -15,7 +15,7 @@
     {
       "id": "ENT-REQ-002",
       "level": "system",
-      "stakeholder": "enterprise architect",
+      "stakeholder": "enterprise_architect",
       "statement": "The platform shall hold one system of record per concept, so every screen answering the same question returns the same answer.",
       "measure": "Concepts whose surfaces disagree, as counted by the store-agreement ratchet.",
       "verification": {
@@ -26,7 +26,7 @@
     {
       "id": "ENT-REQ-003",
       "level": "system",
-      "stakeholder": "CTO",
+      "stakeholder": "cto",
       "statement": "The platform shall show a missing value as missing, and shall not display an invented one.",
       "measure": "Fabricated values reaching the UI, as counted by the fabricated-data gate: 0.",
       "verification": {
@@ -37,7 +37,7 @@
     {
       "id": "ENT-REQ-004",
       "level": "system",
-      "stakeholder": "solution architect",
+      "stakeholder": "solution_architect",
       "statement": "A persona shall be able to complete each write journey by operating the rendered controls, with the result persisted after a reload.",
       "measure": "Archetype journeys passing in the browser suite.",
       "verification": {
@@ -48,7 +48,7 @@
     {
       "id": "ENT-REQ-005",
       "level": "system",
-      "stakeholder": "security architect",
+      "stakeholder": "security_architect",
       "statement": "The platform shall let each persona reach only the routes that persona is entitled to.",
       "measure": "Archetype-by-route cells that disagree with the declared matrix: 0.",
       "verification": {
@@ -59,7 +59,7 @@
     {
       "id": "ENT-REQ-006",
       "level": "system",
-      "stakeholder": "security architect",
+      "stakeholder": "security_architect",
       "statement": "Every state-changing request shall be protected against cross-site request forgery.",
       "measure": "Write routes with no CSRF protection or justified opt-out: 0.",
       "verification": {
@@ -70,7 +70,7 @@
     {
       "id": "ENT-REQ-007",
       "level": "system",
-      "stakeholder": "platform admin",
+      "stakeholder": "platform_admin",
       "statement": "A schema change shall be applied without destroying existing data, and drift between models and the database shall be detected.",
       "measure": "Model/database column drift reported by reconcile-schema: 0.",
       "verification": {
@@ -81,7 +81,7 @@
     {
       "id": "ENT-REQ-008",
       "level": "system",
-      "stakeholder": "platform admin",
+      "stakeholder": "platform_admin",
       "statement": "A deployment shall prove, from outside the running container, that the intended commit is the one serving.",
       "measure": "Deploys reported successful without the served build id matching the target commit: 0.",
       "verification": {
@@ -92,7 +92,7 @@
     {
       "id": "ENT-REQ-009",
       "level": "system",
-      "stakeholder": "security architect",
+      "stakeholder": "security_architect",
       "statement": "An AI-originated write shall take effect only after the approval the operator has configured.",
       "measure": "AI mutating tools bypassing permission classification or approval: 0.",
       "verification": {
@@ -103,7 +103,7 @@
     {
       "id": "ENT-REQ-010",
       "level": "system",
-      "stakeholder": "security architect",
+      "stakeholder": "security_architect",
       "statement": "The platform shall run in a network with no public internet access.",
       "measure": "UI assets loaded from a public CDN: 0.",
       "verification": {
@@ -114,7 +114,7 @@
     {
       "id": "ENT-REQ-011",
       "level": "system",
-      "stakeholder": "application manager",
+      "stakeholder": "application_manager",
       "statement": "The platform's screens shall meet WCAG 2.2 AA as a build standard and shall not visibly regress.",
       "measure": "Axe violations above the committed baseline and screens diverging from the committed images beyond tolerance: 0.",
       "verification": {
@@ -125,12 +125,34 @@
     {
       "id": "ENT-REQ-012",
       "level": "system",
-      "stakeholder": "CTO",
+      "stakeholder": "cto",
       "statement": "Work shall move to the next delivery role only from an approved handoff with every gate condition met.",
       "measure": "Handoff records breaking the approval rules, held by the handoff-records ratchet.",
       "verification": {
         "method": "inspection",
-        "evidence": ["docs/DELIVERY_CONTRACT.md", "gate:handoff-records"]
+        "evidence": ["docs/DELIVERY_CONTRACT.md", "gate:handoff-records", "gate:review-events"]
+      }
+    },
+    {
+      "id": "ENT-REQ-013",
+      "level": "system",
+      "stakeholder": "cto",
+      "statement": "Every change to behaviour shall name the requirement it serves, every requirement shall resolve to evidence that exists, and every registered check shall serve a requirement.",
+      "measure": "Behavioural commits with no Requirement trailer, requirements with no real evidence, and checks that protect no requirement, held by the evidence-contract, requirements-trace and reverse-trace gates.",
+      "verification": {
+        "method": "inspection",
+        "evidence": ["tests/test_requirement_trailer.py", "gate:evidence-contract", "gate:requirements-trace", "gate:reverse-trace"]
+      }
+    },
+    {
+      "id": "ENT-REQ-014",
+      "level": "system",
+      "stakeholder": "cto",
+      "statement": "Each delivery risk shall be recorded with a rating, an owning persona and a mitigation, acceptance or evidence that exists.",
+      "measure": "Risks in the register that are unrated, unowned or unanswered: 0.",
+      "verification": {
+        "method": "inspection",
+        "evidence": ["docs/se/risks.json", "gate:risks-trace"]
       }
     }
   ]

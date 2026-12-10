@@ -497,17 +497,78 @@ def _requirements_trace(root, defective):
            "def build_gates():" + NEWLINE +
            '    return [Gate("real-gate", "d", "zero", None)]' + NEWLINE)
     cited = "gate:missing-gate" if defective else "gate:real-gate"
+    _write(root, "tests/smoke/conftest.py", 'ARCHETYPES = ["cto", "platform_admin"]' + NEWLINE)
     _write(root, "docs/se/requirements.json", json.dumps({"requirements": [{
-        "id": "ENT-REQ-001", "level": "system", "stakeholder": "CTO",
+        "id": "ENT-REQ-001", "level": "system", "stakeholder": "cto",
         "statement": "The platform shall do the thing.",
         "measure": "Occurrences of the defect: 0.",
         "verification": {"method": "inspection", "evidence": [cited]},
     }]}))
 
 
+def _se_scaffold(root, evidence):
+    _write(root, "scripts/verify.py",
+           "def build_gates():" + NEWLINE +
+           '    return [Gate("real-gate", "d", "zero", None)]' + NEWLINE)
+    _write(root, "tests/smoke/conftest.py", 'ARCHETYPES = ["cto", "platform_admin"]' + NEWLINE)
+    _write(root, "docs/se/requirements.json", json.dumps({"requirements": [{
+        "id": "ENT-REQ-001", "level": "system", "stakeholder": "cto",
+        "statement": "The platform shall do the thing.",
+        "measure": "Occurrences of the defect: 0.",
+        "verification": {"method": "inspection", "evidence": evidence},
+    }]}))
+
+
+def _reverse_trace(root, defective):
+    """A browser journey that no requirement cites."""
+    _write(root, "tests/smoke/test_orphan_journey.py", "def test_x():" + NEWLINE + "    pass" + NEWLINE)
+    cited = ["gate:real-gate"] + ([] if defective else ["tests/smoke/test_orphan_journey.py"])
+    _se_scaffold(root, cited)
+
+
+def _risks_trace(root, defective):
+    """An open high-impact risk with no mitigation, owned by a non-persona."""
+    _se_scaffold(root, ["gate:real-gate"])
+    risk = {"id": "RISK-001", "description": "Something could fail.", "likelihood": "low",
+            "impact": "high", "owner": "nobody" if defective else "cto", "status": "open",
+            "threatens": ["ENT-REQ-001"]}
+    if not defective:
+        risk["mitigation"] = {"plan": "Hold the count with a ratchet."}
+    _write(root, "docs/se/risks.json", json.dumps({"risks": [risk]}))
+
+
+def _review_events(root, defective):
+    """An approved design handoff whose only review is by its own author."""
+    _write(root, "docs/se/roles.json", json.dumps({"roles": ["tech-lead", "refuter"]}))
+    _write(root, "docs/handoffs/demo-tech-lead-to-builder.json", json.dumps({
+        "from": "tech-lead", "to": "builder", "artifact": "a.md",
+        "approval_status": "approved", "gate_conditions": ["brief_complete"],
+        "timestamp": "2026-12-10T00:00:00Z"}))
+    _write(root, "docs/se/reviews/demo-tech-lead-to-builder.json", json.dumps({
+        "handoff": "docs/handoffs/demo-tech-lead-to-builder.json", "kind": "design",
+        "author_role": "tech-lead",
+        "reviewer_role": "tech-lead" if defective else "refuter",
+        "decision": "approved", "findings": ["Checked the brief against the design."],
+        "timestamp": "2026-12-10T01:00:00Z"}))
+
+
+def _review_events_unknown_role(root, defective):
+    """A review by a role that is not in the committed registry."""
+    _review_events(root, False)
+    path = os.path.join(str(root), "docs", "se", "reviews", "demo-tech-lead-to-builder.json")
+    with open(path, encoding="utf-8") as fh:
+        record = json.load(fh)
+    record["reviewer_role"] = "imaginary-reviewer" if defective else "refuter"
+    _write(root, "docs/se/reviews/demo-tech-lead-to-builder.json", json.dumps(record))
+
+
 CASES += [
     ("check_handoff_records.py", _handoff_records),
     ("check_requirements_trace.py", _requirements_trace),
+    ("check_reverse_trace.py", _reverse_trace),
+    ("check_risks_trace.py", _risks_trace),
+    ("check_review_events.py", _review_events),
+    ("check_review_events.py", _review_events_unknown_role),
 ]
 
 
