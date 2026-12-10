@@ -44,7 +44,7 @@
     "evidence_contract": 30,
     "untyped_property_writes": 1,
     "role_gate_coverage": 6,
-    "handoff_records": 3,
+    "handoff_records": 0,
     "unregistered_checks": 33,
     "duplicate_breadcrumb": 0,
     "raw_html_escaping": 0,

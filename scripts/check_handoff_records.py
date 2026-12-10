@@ -21,11 +21,12 @@ Rules, per record (docs/handoffs/*.json; handoff-schema.json and the
 4. the file name states what the record says: <bucket>-<from>[-NN]-to-<to>.json.
 5. no skipping a checkpoint: where a record hands work FROM role X, and the same
    bucket holds records handing work TO X, at least one of those must be
-   approved -- X cannot have started from an unapproved handoff.
+   approved no later than the record itself -- X cannot have started from an
+   unapproved handoff, or from one approved afterwards.
 
-This is a RATCHET. The records that already break rule 2 are history; rewriting
-an approval after the fact would falsify the record, so they are counted and
-the number can only fall. New records must be clean.
+The three records that already break rule 2 are history; rewriting an approval
+after the fact would falsify the record, so those exact files are named in
+GRANDFATHERED and everything else must be clean.
 
     python scripts/check_handoff_records.py
     python scripts/check_handoff_records.py --count
@@ -43,7 +44,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HANDOFF_DIR = os.path.join("docs", "handoffs")
@@ -63,6 +64,21 @@ def _parse_timestamp(value) -> bool:
     except ValueError:
         return False
     return True
+
+
+def _when(value: str) -> datetime:
+    moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+# Historical records approved with unmet conditions. Rewriting an approval after
+# the fact would falsify it, so these exact (file, rule) pairs are named; any
+# other finding, including a new one of the same kind, fails.
+GRANDFATHERED = {
+    ("docs/handoffs/sap-s4-interface-register-builder-04-to-refuter.json", "handoff-approved-with-unmet"),
+    ("docs/handoffs/sap-s4-interface-register-builder-05-to-refuter.json", "handoff-approved-with-unmet"),
+    ("docs/handoffs/session-invalidation-on-logout-builder-to-refuter.json", "handoff-approved-with-unmet"),
+}
 
 
 def _bucket(stem: str, role_from: str, role_to: str) -> str | None:
@@ -115,7 +131,7 @@ def scan(root: str) -> list[str]:
             continue
 
         if record["approval_status"] == "approved":
-            if record.get("unmet_conditions"):
+            if record.get("unmet_conditions") and (rel, "handoff-approved-with-unmet") not in GRANDFATHERED:
                 problems.append(
                     "%s: [handoff-approved-with-unmet] approved while %d condition(s) are unmet "
                     "(first: %s) -- mark it pending until they are met"
@@ -138,10 +154,15 @@ def scan(root: str) -> list[str]:
 
     for rel, bucket, record in records:
         upstream = [r for _, b, r in records if b == bucket and r["to"] == record["from"]]
-        if upstream and not any(r["approval_status"] == "approved" for r in upstream):
+        if not upstream:
+            continue
+        started = _when(record["timestamp"])
+        approved_before = [r for r in upstream
+                           if r["approval_status"] == "approved" and _when(r["timestamp"]) <= started]
+        if not approved_before:
             problems.append(
-                "%s: [handoff-skipped-checkpoint] %s started work from a handoff that is "
-                "not approved (%s)"
+                "%s: [handoff-skipped-checkpoint] %s started work before any handoff to it was "
+                "approved (upstream: %s)"
                 % (rel, record["from"], ", ".join(sorted({r["approval_status"] for r in upstream})))
             )
     return problems

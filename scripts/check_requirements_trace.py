@@ -133,9 +133,11 @@ def scan(root: str) -> list[str]:
             elif not os.path.exists(os.path.join(root, *entry.split("/"))):
                 problems.append("%s: [requirements-evidence] %s cites %s, which does not exist"
                                 % (rel, label, entry))
-        if method == "test" and not any(e.startswith("tests/") for e in evidence):
-            problems.append("%s: [requirements-method] %s is verified by 'test' but cites nothing "
-                            "under tests/" % (rel, label))
+        if method == "test" and not any(
+            e.startswith("tests/") and os.path.isfile(os.path.join(root, e)) for e in evidence
+        ):
+            problems.append("%s: [requirements-method] %s is verified by 'test' but cites no test "
+                            "file under tests/" % (rel, label))
     return problems
 
 

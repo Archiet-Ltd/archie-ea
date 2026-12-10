@@ -1960,7 +1960,7 @@ def build_gates(baseline: dict) -> list[Gate]:
              "ratchet",
              lambda: gate_count_checker(
                 "handoff-records", "scripts/check_handoff_records.py",
-                baseline.get("handoff_records", 3),
+                baseline.get("handoff_records", 0),
              ),
              remediation="run scripts/check_handoff_records.py; mark the record pending until "
                         "its unmet conditions are met, or fix its shape/file name",
