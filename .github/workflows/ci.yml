@@ -454,6 +454,8 @@ jobs:
       # tests/test_ci_nav_verification_lifecycle.py fails when this, the
       # matrix and the tests job's combine count disagree.
       CI_SHARD_TOTAL: "8"
+      # This job runs the connector step on shard 0, so shard 0 gets less work.
+      CI_SHARD_0_CONNECTOR_STEP: "1"
       # Tests listed in scripts/ci/quarantine.txt are deselected here and run,
       # reported but not blocking, in the quarantine job.
       CI_QUARANTINE_MODE: exclude
@@ -1227,7 +1229,11 @@ jobs:
   smoke-main:
     name: Browser journeys — main shard ${{ matrix.shard }}
     needs: [changes, fast_gate]
-    runs-on: ubuntu-latest
+    # Same runner selection as tests-shard: same-repository runs use the
+    # self-hosted ibm-vsi pool (or the variables' override), fork PRs use
+    # ubuntu-latest. Several jobs share one ibm-vsi host, so the postgres
+    # service below must not bind a fixed host port.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (vars.CI_FAST_RUNNER && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci-fast') && vars.CI_FAST_RUNNER || vars.CI_SHARD_RUNNER || fromJSON('["self-hosted","ibm-vsi"]')) || 'ubuntu-latest' }}
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'labeled' || (contains(github.event.pull_request.labels.*.name, 'ci-fast') || github.event.label.name == 'full-ci')) && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.is_content_only != 'true') && needs.fast_gate.result != 'failure' && needs.changes.outputs.lane != 'fast' }}
     strategy:
       fail-fast: false
@@ -1239,14 +1245,12 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: archie_smoke
-        ports: ["5432:5432"]
+        ports: ["5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 10s
           --health-timeout 5s --health-retries 5
           --tmpfs /var/lib/postgresql/data:rw,size=2g
     env:
-      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
       FLASK_CONFIG: testing
       SECRET_KEY: ci-only-not-secret-0123456789abcdef
       SMOKE_BOOT_TIMEOUT: "300"
@@ -1261,13 +1265,41 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Keep this job's temp files in its own directory
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Create an isolated virtual environment for this job's dependencies
+        # A self-hosted runner keeps its home directory between jobs, so pip can
+        # resolve against a leftover ~/.local. A venv scoped to this checkout
+        # removes the dependence on machine state.
+        run: |
+          python -m venv --clear .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install CPU-only torch
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Resolve the postgres service's mapped port
+        # job.services is only readable inside steps, so the docker-assigned
+        # host port is exported here for every later step.
+        run: |
+          echo "TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install playwright pytest-timeout
       - name: Install Chromium
-        run: python -m playwright install --with-deps chromium
+        # --with-deps runs apt-get and jobs share one host, so take turns on a
+        # host-wide lock and wait out any other apt process holding dpkg's.
+        run: |
+          for attempt in $(seq 1 10); do
+            if flock /tmp/archie-ci-browser-install.lock \
+                python -m playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "Browser install attempt $attempt failed; retrying in 60 seconds."
+            sleep 60
+          done
+          exit 1
       - name: Create schema
         id: smoke-schema
         run: |
@@ -1300,14 +1332,15 @@ jobs:
           path: |
             tests/smoke/_artifacts/chromium-main-${{ matrix.shard }}.xml
             tests/smoke/_shots/
-            /tmp/smoke-server-*.log
+            ${{ runner.temp }}/smoke-server-*.log
           if-no-files-found: ignore
           retention-days: 30
 
   smoke-adversarial:
     name: Browser journeys — adversarial
     needs: [changes, fast_gate]
-    runs-on: ubuntu-latest
+    # Runner selection and the unbound postgres port: see smoke-main.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (vars.CI_FAST_RUNNER && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci-fast') && vars.CI_FAST_RUNNER || vars.CI_SHARD_RUNNER || fromJSON('["self-hosted","ibm-vsi"]')) || 'ubuntu-latest' }}
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'labeled' || (contains(github.event.pull_request.labels.*.name, 'ci-fast') || github.event.label.name == 'full-ci')) && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.is_content_only != 'true') && needs.fast_gate.result != 'failure' && needs.changes.outputs.lane != 'fast' }}
     services:
       postgres:
@@ -1315,14 +1348,12 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: archie_smoke
-        ports: ["5432:5432"]
+        ports: ["5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 10s
           --health-timeout 5s --health-retries 5
           --tmpfs /var/lib/postgresql/data:rw,size=2g
     env:
-      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
       FLASK_CONFIG: testing
       SECRET_KEY: ci-only-not-secret-0123456789abcdef
       SMOKE_BOOT_TIMEOUT: "300"
@@ -1336,13 +1367,34 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Keep this job's temp files in its own directory
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Create an isolated virtual environment for this job's dependencies
+        run: |
+          python -m venv --clear .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install CPU-only torch
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Resolve the postgres service's mapped port
+        run: |
+          echo "TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install playwright pytest-timeout
       - name: Install Chromium
-        run: python -m playwright install --with-deps chromium
+        run: |
+          for attempt in $(seq 1 10); do
+            if flock /tmp/archie-ci-browser-install.lock \
+                python -m playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "Browser install attempt $attempt failed; retrying in 60 seconds."
+            sleep 60
+          done
+          exit 1
       - name: Create schema
         id: smoke-schema
         run: |
@@ -1374,14 +1426,15 @@ jobs:
           path: |
             tests/smoke/_artifacts/chromium-adversarial.xml
             tests/smoke/_shots/
-            /tmp/smoke-server-*.log
+            ${{ runner.temp }}/smoke-server-*.log
           if-no-files-found: ignore
           retention-days: 30
 
   smoke-other:
     name: Browser journeys — other
     needs: [changes, fast_gate]
-    runs-on: ubuntu-latest
+    # Runner selection and the unbound postgres port: see smoke-main.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (vars.CI_FAST_RUNNER && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci-fast') && vars.CI_FAST_RUNNER || vars.CI_SHARD_RUNNER || fromJSON('["self-hosted","ibm-vsi"]')) || 'ubuntu-latest' }}
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'labeled' || (contains(github.event.pull_request.labels.*.name, 'ci-fast') || github.event.label.name == 'full-ci')) && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.is_content_only != 'true') && needs.fast_gate.result != 'failure' && needs.changes.outputs.lane != 'fast' }}
     services:
       postgres:
@@ -1389,14 +1442,12 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: archie_smoke
-        ports: ["5432:5432"]
+        ports: ["5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 10s
           --health-timeout 5s --health-retries 5
           --tmpfs /var/lib/postgresql/data:rw,size=2g
     env:
-      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_smoke
       FLASK_CONFIG: testing
       SECRET_KEY: ci-only-not-secret-0123456789abcdef
       SMOKE_BOOT_TIMEOUT: "300"
@@ -1410,13 +1461,34 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Keep this job's temp files in its own directory
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Create an isolated virtual environment for this job's dependencies
+        run: |
+          python -m venv --clear .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install CPU-only torch
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Resolve the postgres service's mapped port
+        run: |
+          echo "TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_smoke" >> "$GITHUB_ENV"
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install playwright pytest-timeout
       - name: Install Chromium
-        run: python -m playwright install --with-deps chromium
+        run: |
+          for attempt in $(seq 1 10); do
+            if flock /tmp/archie-ci-browser-install.lock \
+                python -m playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "Browser install attempt $attempt failed; retrying in 60 seconds."
+            sleep 60
+          done
+          exit 1
       - name: Create schema
         id: smoke-schema
         run: |
@@ -1467,7 +1539,7 @@ jobs:
             tests/smoke/_artifacts/chromium-ai-protocol.xml
             tests/smoke/_artifacts/chromium-guide-history.xml
             tests/smoke/_shots/
-            /tmp/smoke-server-*.log
+            ${{ runner.temp }}/smoke-server-*.log
           if-no-files-found: ignore
           retention-days: 30
 
@@ -1475,17 +1547,14 @@ jobs:
     name: Browser journeys (one per archetype)
     needs: [smoke-main, smoke-adversarial, smoke-other, changes, fast_gate]
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'labeled' || (contains(github.event.pull_request.labels.*.name, 'ci-fast') || github.event.label.name == 'full-ci')) && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.is_content_only != 'true') && needs.fast_gate.result != 'failure' && needs.changes.outputs.lane != 'fast' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_LIGHT_RUNNER && fromJSON(vars.CI_LIGHT_RUNNER) || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: pip
-      - name: Install deps
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+      # scripts/ci/check_junit_qualification.py uses only the standard library,
+      # so nothing is installed here.
       - uses: actions/download-artifact@v6
         if: always()
         with:
@@ -1525,7 +1594,8 @@ jobs:
     name: Browser compatibility (${{ matrix.browser }})
     needs: [changes, fast_gate]
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'labeled' || (contains(github.event.pull_request.labels.*.name, 'ci-fast') || github.event.label.name == 'full-ci')) && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.is_content_only != 'true') && needs.fast_gate.result != 'failure' && needs.changes.outputs.lane != 'fast' }}
-    runs-on: ubuntu-latest
+    # Runner selection and the unbound postgres port: see smoke-main.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (vars.CI_FAST_RUNNER && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci-fast') && vars.CI_FAST_RUNNER || vars.CI_SHARD_RUNNER || fromJSON('["self-hosted","ibm-vsi"]')) || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -1536,14 +1606,12 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: archie_browser_compat
-        ports: ["5432:5432"]
+        ports: ["5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 10s
           --health-timeout 5s --health-retries 5
           --tmpfs /var/lib/postgresql/data:rw,size=2g
     env:
-      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_browser_compat
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_browser_compat
       FLASK_CONFIG: testing
       SECRET_KEY: ci-only-not-secret-0123456789abcdef
       SMOKE_BOOT_TIMEOUT: "300"
@@ -1557,13 +1625,34 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Keep this job's temp files in its own directory
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Create an isolated virtual environment for this job's dependencies
+        run: |
+          python -m venv --clear .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install CPU-only torch
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Resolve the postgres service's mapped port
+        run: |
+          echo "TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_browser_compat" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_browser_compat" >> "$GITHUB_ENV"
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install playwright pytest-timeout
       - name: Install ${{ matrix.browser }}
-        run: python -m playwright install --with-deps ${{ matrix.browser }}
+        run: |
+          for attempt in $(seq 1 10); do
+            if flock /tmp/archie-ci-browser-install.lock \
+                python -m playwright install --with-deps ${{ matrix.browser }}; then
+              exit 0
+            fi
+            echo "Browser install attempt $attempt failed; retrying in 60 seconds."
+            sleep 60
+          done
+          exit 1
       - name: Create schema
         id: compatibility-schema
         run: |
@@ -1614,7 +1703,7 @@ jobs:
           path: |
             tests/smoke/_shots/
             tests/smoke/_artifacts/
-            /tmp/smoke-server-*.log
+            ${{ runner.temp }}/smoke-server-*.log
           if-no-files-found: ignore
           retention-days: 30
 
@@ -1622,8 +1711,9 @@ jobs:
     name: Level 10 archetype walkthrough
     needs: [changes, fast_gate]
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'labeled' || (contains(github.event.pull_request.labels.*.name, 'ci-fast') || github.event.label.name == 'full-ci')) && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.is_content_only != 'true') && needs.fast_gate.result != 'failure' && needs.changes.outputs.lane != 'fast' }}
-    runs-on: ubuntu-latest
-    # docs/TESTING_STANDARD.md level 10: not "does it break?" but "can this
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (vars.CI_FAST_RUNNER && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci-fast') && vars.CI_FAST_RUNNER || vars.CI_SHARD_RUNNER || fromJSON('["self-hosted","ibm-vsi"]')) || 'ubuntu-latest' }}
+    # Several jobs share one self-hosted host, so the postgres port and the app
+    # port are both chosen at run time rather than fixed. See smoke-main. "does it break?" but "can this
     # archetype do their job, and could they have FOUND the page?". It runs as a
     # non-admin per persona, measures geometry at a fixed viewport rather than
     # photographing it, and fails on any console error.
@@ -1638,30 +1728,46 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: archie_walkthrough
-        ports: ["5432:5432"]
+        ports: ["5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 10s
           --health-timeout 5s --health-retries 5
           --tmpfs /var/lib/postgresql/data:rw,size=2g
     env:
-      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_walkthrough
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/archie_walkthrough
       FLASK_CONFIG: testing
       SECRET_KEY: ci-only-not-secret-0123456789abcdef
-      WALKTHROUGH_BASE_URL: http://127.0.0.1:5001
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
+      - name: Create an isolated virtual environment for this job's dependencies
+        run: |
+          python -m venv --clear .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install CPU-only torch
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Resolve the postgres port
+        run: |
+          echo "TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_walkthrough" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_walkthrough" >> "$GITHUB_ENV"
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install playwright
       - name: Install Chromium
-        run: python -m playwright install --with-deps chromium
+        run: |
+          for attempt in $(seq 1 10); do
+            if flock /tmp/archie-ci-browser-install.lock \
+                python -m playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "Browser install attempt $attempt failed; retrying in 60 seconds."
+            sleep 60
+          done
+          exit 1
       - name: Create schema and seed the tenant
         run: |
           python -m flask --app manage init-db
@@ -1670,11 +1776,27 @@ jobs:
           python scripts/seed_walkthrough_users.py
       - name: Start the app
         run: |
-          nohup python -m flask --app manage run --no-reload --port 5001 > /tmp/walkthrough-server.log 2>&1 &
-          for _ in $(seq 1 60); do
-            curl -sf -o /dev/null http://127.0.0.1:5001/account/login && break
-            sleep 5
+          # The port is chosen here, right before the bind, because the earlier
+          # steps take minutes and other jobs on this host take ports meanwhile.
+          ready=0
+          for attempt in 1 2 3 4 5; do
+            APP_PORT=$(python -c "import socket; s = socket.socket(); s.bind(('127.0.0.1', 0)); print(s.getsockname()[1])")
+            nohup python -m flask --app manage run --no-reload --port "$APP_PORT" > "$RUNNER_TEMP/walkthrough-server.log" 2>&1 &
+            SERVER_PID=$!
+            for _ in $(seq 1 60); do
+              kill -0 "$SERVER_PID" 2>/dev/null || break
+              # Our own log only says "Running on" once this process owns the port,
+              # so a 200 from another job's server on the same port is not accepted.
+              if grep -q "Running on http://127.0.0.1:$APP_PORT" "$RUNNER_TEMP/walkthrough-server.log" \
+                  && curl -sf -o /dev/null "http://127.0.0.1:$APP_PORT/account/login"; then ready=1; break; fi
+              sleep 5
+            done
+            [ "$ready" = 1 ] && break
+            kill "$SERVER_PID" 2>/dev/null || true
+            echo "App did not come up on port $APP_PORT (attempt $attempt); trying another port."
           done
+          if [ "$ready" != 1 ]; then cat "$RUNNER_TEMP/walkthrough-server.log"; exit 1; fi
+          echo "WALKTHROUGH_BASE_URL=http://127.0.0.1:$APP_PORT" >> "$GITHUB_ENV"
       - name: Walk every archetype
         run: python scripts/walkthrough_archetypes.py
       - name: Upload the report
@@ -1685,7 +1807,7 @@ jobs:
           name: walkthrough-report
           path: |
             walkthrough_report.json
-            /tmp/walkthrough-server.log
+            ${{ runner.temp }}/walkthrough-server.log
           if-no-files-found: ignore
           retention-days: 7
 
