@@ -1,0 +1,12 @@
+docs/handoffs/archiet-dogfood-import-fixes-tech-lead-to-builder.json: [review-missing] approved tech-lead -> builder handoff has no valid review event in docs/se/reviews
+docs/handoffs/model-class-deduplication-tech-lead-to-builder.json: [review-missing] approved tech-lead -> builder handoff has no valid review event in docs/se/reviews
+docs/handoffs/sap-s4-interface-register-builder-01-to-refuter.json: [review-missing] approved builder -> refuter handoff has no valid review event in docs/se/reviews
+docs/handoffs/sap-s4-interface-register-builder-02-to-refuter.json: [review-missing] approved builder -> refuter handoff has no valid review event in docs/se/reviews
+docs/handoffs/sap-s4-interface-register-builder-03-to-refuter.json: [review-missing] approved builder -> refuter handoff has no valid review event in docs/se/reviews
+docs/handoffs/sap-s4-interface-register-builder-04-to-refuter.json: [review-missing] approved builder -> refuter handoff has no valid review event in docs/se/reviews
+docs/handoffs/sap-s4-interface-register-builder-05-to-refuter.json: [review-missing] approved builder -> refuter handoff has no valid review event in docs/se/reviews
+docs/handoffs/sap-s4-interface-register-business-analyst-to-solution-architect.json: [review-missing] approved business-analyst -> solution-architect handoff has no valid review event in docs/se/reviews
+docs/handoffs/sap-s4-interface-register-tech-lead-to-builder.json: [review-missing] approved tech-lead -> builder handoff has no valid review event in docs/se/reviews
+docs/handoffs/session-invalidation-on-logout-builder-to-refuter.json: [review-missing] approved builder -> refuter handoff has no valid review event in docs/se/reviews
+docs/handoffs/unified-capabilities-producer-builder-to-refuter.json: [review-missing] approved builder -> refuter handoff has no valid review event in docs/se/reviews
+docs/handoffs/unified-capabilities-producer-tech-lead-to-builder.json: [review-missing] approved tech-lead -> builder handoff has no valid review event in docs/se/reviews

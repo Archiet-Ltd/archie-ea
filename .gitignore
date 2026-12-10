@@ -248,6 +248,9 @@ scripts/check_*.py
 !scripts/check_is_admin_called.py
 !scripts/check_handoff_records.py
 !scripts/check_requirements_trace.py
+!scripts/check_reverse_trace.py
+!scripts/check_risks_trace.py
+!scripts/check_review_events.py
 scripts/patch_*.py
 scripts/find_*.py
 scripts/delete_*.py

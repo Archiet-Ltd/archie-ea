@@ -1,0 +1,90 @@
+{
+  "_note": "Entelim's delivery risk register: what could stop the product being built, verified or deployed as intended. Owners are personas from ARCHETYPES, not people. A mitigated or closed risk names evidence that exists (a repo path, or gate:<name> registered in verify.py); an open high-impact risk names a mitigation plan; an accepted risk gives its reason. threatens lists requirement ids from docs/se/requirements.json. Checked by scripts/check_risks_trace.py.",
+  "risks": [
+    {
+      "id": "RISK-001",
+      "description": "Source-reading gates pass while a screen is unusable, so a feature is reported done that a person cannot operate.",
+      "likelihood": "medium",
+      "impact": "high",
+      "owner": "cto",
+      "status": "mitigated",
+      "mitigation": {
+        "plan": "Browser journeys drive each persona through the real controls and assert the result persisted.",
+        "evidence": ["tests/smoke/test_interaction_reality.py", "tests/smoke/test_task_completion.py", "gate:dead-interactions"]
+      },
+      "threatens": ["ENT-REQ-004"]
+    },
+    {
+      "id": "RISK-002",
+      "description": "Code running outside a request (CLI, scheduler, importers, tests) carries no tenant filter, so a cross-tenant read goes unnoticed until it leaks.",
+      "likelihood": "medium",
+      "impact": "high",
+      "owner": "security_architect",
+      "status": "open",
+      "mitigation": {
+        "plan": "The untenanted-reads and tenant-scoping ratchets can only fall; each change in these paths scopes by organisation explicitly and the count is lowered as paths are fixed."
+      },
+      "threatens": ["ENT-REQ-001"]
+    },
+    {
+      "id": "RISK-003",
+      "description": "A deployment reports success while the running container serves different code from the target commit.",
+      "likelihood": "low",
+      "impact": "high",
+      "owner": "platform_admin",
+      "status": "mitigated",
+      "mitigation": {
+        "plan": "Deployment recreates the container and proves the commit, the mount and health from outside it.",
+        "evidence": ["scripts/deploy_verified.sh"]
+      },
+      "threatens": ["ENT-REQ-008"]
+    },
+    {
+      "id": "RISK-004",
+      "description": "Two stores answer one question, so screens contradict each other and users stop trusting either.",
+      "likelihood": "high",
+      "impact": "high",
+      "owner": "enterprise_architect",
+      "status": "open",
+      "mitigation": {
+        "plan": "Each disagreement is closed by writing the ADR 0008 projection for that concept; the store-agreement ratchet is lowered as each lands."
+      },
+      "threatens": ["ENT-REQ-002"]
+    },
+    {
+      "id": "RISK-005",
+      "description": "A handoff is approved while its conditions are unmet, so work passes a checkpoint it did not clear.",
+      "likelihood": "medium",
+      "impact": "medium",
+      "owner": "solution_architect",
+      "status": "open",
+      "mitigation": {
+        "plan": "The handoff-records ratchet holds the count and falls as each record is resolved or re-opened."
+      },
+      "threatens": ["ENT-REQ-012"]
+    },
+    {
+      "id": "RISK-006",
+      "description": "The full test suite is too slow to run in a local session, so a green local run is partial and CI is the only complete signal.",
+      "likelihood": "high",
+      "impact": "medium",
+      "owner": "platform_admin",
+      "status": "accepted",
+      "acceptance_reason": "CI runs the full suite on every push and a red CI run blocks deployment, so the local partial run is a convenience, not the authority.",
+      "mitigation": {
+        "evidence": [".github/workflows/ci.yml"]
+      }
+    },
+    {
+      "id": "RISK-007",
+      "description": "A delivery role is claimed but enforced by no gate, so the question it owns is never asked mechanically.",
+      "likelihood": "medium",
+      "impact": "medium",
+      "owner": "cto",
+      "status": "open",
+      "mitigation": {
+        "plan": "The role-gate-coverage ratchet holds the number of roles at zero gates; each gate written for a role lowers it."
+      }
+    }
+  ]
+}

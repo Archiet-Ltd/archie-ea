@@ -25,7 +25,7 @@ language would break ADR 0008 (one system of record per concept).
 | NPR 7123.1 process | How Entelim carries it | Enforced by | Gap |
 |---|---|---|---|
 | Stakeholder expectation definition | the eleven personas in `tests/smoke/conftest.py`; the brief's context and objective | persona walkthrough and authorisation tests | no concept of operations or measures of effectiveness per persona |
-| Technical requirements definition | `docs/se/requirements.json`, one statement per requirement with a stakeholder and a measure | `requirements-trace` | the register holds 12 system-level rules; feature requirements still live in briefs |
+| Technical requirements definition | `docs/se/requirements.json`, one statement per requirement with a stakeholder persona and a measure | `requirements-trace` | the register holds 14 system-level rules; feature requirements still live in briefs |
 | Logical decomposition | `derives_from` links between requirements | `requirements-trace` | not yet used |
 | Design solution definition | architect roles and ADRs under `docs/adr/` | handoff approval | no design-review checklist |
 | Product implementation | builder role, `scripts/verify.py` | the whole gate suite | none |
@@ -34,22 +34,34 @@ language would break ADR 0008 (one system of record per concept).
 | Product validation | Playwright persona journeys | `tests/smoke/` | none |
 | Product transition | `scripts/deploy_verified.sh`, the `Production deploy` workflow | the script's own proofs | none |
 | Technical planning | task brief and handoffs | `handoff-records` | no schedule or resource plan |
-| Requirements management | `docs/se/requirements.json` under version control | `requirements-trace` | no change-impact check when a requirement moves |
+| Requirements management | `docs/se/requirements.json` under version control; a `Requirement:` trailer on behavioural commits | `requirements-trace`, `reverse-trace`, `evidence-contract` | no change-impact check when a requirement moves |
 | Interface management | contract subset for `/api/v1` | `interface-contract-*` gates | no register for non-API interfaces |
-| Technical risk management | the platform risk register models customer risk | none for Entelim's own delivery | missing |
+| Technical risk management | `docs/se/risks.json`, owned by personas | `risks-trace` | the register is seeded with seven delivery risks, not a full analysis |
 | Configuration management | git, committed baselines, `/version` build id | `deploy_verified.sh` | none |
 | Technical data management | `docs/`, `docs/se/` | `docs-drift`, `public-repo-hygiene` | none |
-| Technical assessment | the refuter and QA roles; browser walkthrough | `handoff-records` for the approval step | no formal review events |
+| Technical assessment | the refuter and QA roles; browser walkthrough | `review-events`, `handoff-records` | review depth is a reviewer's findings, not a checklist |
 | Technical decision analysis | ADRs | none | ADRs have no required options-considered section |
 
 ### Reviews
 
-NASA's SRR, PDR, CDR and TRR are not run as events. Their purpose is carried by
-the handoffs: brief approved (business analyst to solution architect) stands in
-for the requirements review, tech lead to builder for the design review, and
-builder to refuter for the readiness review. `handoff-records` enforces that
-each handoff is well-formed, is not approved with an unmet gate condition, and
-is not acted on while the handoff into the next role is unapproved.
+NASA's SRR, PDR, CDR and TRR are not run as ceremonies. Their purpose is carried
+by three handoffs, each of which needs a review event:
+
+| Handoff | Review | Record |
+|---|---|---|
+| business analyst to solution architect | requirements | `docs/se/reviews/<handoff-file-stem>.json` |
+| tech lead to builder | design | same |
+| builder to refuter | readiness | same |
+
+A review record names the handoff it closes, its kind, the author role, a
+reviewer role listed in `docs/se/roles.json`, a decision, and findings stating what was
+checked and found. `review-events` fails a reviewer who is the author, a record
+that does not match its handoff, and an approved handoff with no approved
+review. The 12 handoffs approved before review events existed are counted and
+left as they are; no review is written for a review that did not happen.
+`handoff-records` separately enforces that each handoff is well-formed, is not
+approved with an unmet gate condition, and is not acted on while the handoff
+into the next role is unapproved.
 
 ## Metamodel and modelling plan
 
@@ -89,19 +101,35 @@ Conventions for the register:
 
 | Check | Kind | What it holds |
 |---|---|---|
-| `requirements-trace` | zero | every requirement has a measure and evidence that exists |
+| `requirements-trace` | zero | every requirement has a stakeholder persona, a measure and evidence that exists |
+| `reverse-trace` | ratchet | every gate and browser journey is cited by a requirement; the count of those that are not can only fall |
+| `risks-trace` | zero | every delivery risk is rated, owned by a persona and answered |
+| `review-events` | ratchet | approved requirements, design and readiness handoffs carry an independent review |
 | `handoff-records` | ratchet | handoff records follow `handoff-schema.json` and the approval rule |
+| `evidence-contract` (requirement rule) | ratchet | a commit that changes behaviour under `app/` carries `Requirement: ENT-REQ-nnn` or `Requirement: none <reason>` |
 
-Both run in `python scripts/verify.py` and `--tag static`. Both are proven
-against a known-bad input in `tests/test_gates_actually_fail.py`.
+All run in `python scripts/verify.py`, and all but the commit rule run in
+`--tag static`. Each is proven against a known-bad input in
+`tests/test_gates_actually_fail.py`, and the trailer parser in
+`tests/test_requirement_trailer.py`.
+
+### Risk register
+
+`docs/se/risks.json`: id `RISK-nnn`, description, likelihood and impact
+(low, medium, high), an owner who is a persona, a status (open, mitigated,
+accepted, closed), a mitigation, and optionally `threatens`, the requirement ids
+put at risk. A mitigated or closed risk cites evidence that exists; an open risk
+at high impact states its mitigation plan; an accepted risk gives its reason.
 
 ## Known gaps
 
-- Requirements trace forward only. Nothing yet fails a gate or test that
-  protects no requirement, and a commit does not name the requirement it serves.
-- The register holds 12 platform-level rules, not the product's functional
+- The reverse-trace count is the number of checks not yet tied to a requirement.
+  Lowering it means writing requirements, not editing citations.
+- The register holds 14 platform-level rules, not the product's functional
   requirements.
-- Three historical handoff records are approved with unmet conditions. They are
-  counted by the ratchet and left as written.
-- No risk register for Entelim's own delivery, no concept of operations, no
-  formal review events.
+- Three historical handoff records are approved with unmet conditions, and
+  twelve approved handoffs predate review events. Both are counted by ratchets
+  and left as written.
+- The requirement trailer is checked on HEAD and on a range, not at pre-commit
+  time, because there is no message yet.
+- No concept of operations, schedule or resource plan.

@@ -324,6 +324,8 @@ jobs:
     # failures and silently skips CSS verification.
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0          # the requirement rule judges every commit of the change
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PYTHON_VERSION }}
@@ -342,6 +344,12 @@ jobs:
       - name: Install Chromium for JavaScript syntax validation
         run: python -m playwright install --with-deps chromium
       - name: Compile + lint ratchets + design tokens + air-gap
+        env:
+          # A pull request is judged on its own commits, not on everything its
+          # base branch has that main has not (a stacked pull request's base).
+          # The base is its current tip, not pull_request.base.sha, which GitHub
+          # leaves at the tip from when the pull request was opened.
+          REQUIREMENT_RANGE: ${{ github.event_name == 'pull_request' && format('{0} ^origin/{1} ^origin/main', github.event.pull_request.head.sha, github.base_ref) || '' }}
         run: python scripts/verify.py --tag static
       - name: Dependency CVE gate
         # Run the scan an enterprise security review would run, before they do.

@@ -1807,6 +1807,27 @@ def gate_count_checker(name: str, script: str, baseline: int) -> Result:
     return Result(name, PASS if count <= baseline else FAIL, detail, count, baseline)
 
 
+def gate_evidence_contract(baseline: int) -> Result:
+    """Evidence and provenance ratchet; a missing requirement trailer is never absorbed by it."""
+    script = "scripts/check_evidence_contract.py"
+    counts = {}
+    for label, rules in (("ratchet", ["evidence", "provenance"]), ("requirement", ["requirement"])):
+        args = [sys.executable, script, "--count"]
+        for rule in rules:
+            args += ["--rule", rule]
+        proc = _run(args)
+        try:
+            counts[label] = int(proc.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            return Result("evidence-contract", FAIL,
+                          f"could not parse count: {proc.stdout!r} {proc.stderr[:300]}")
+    ok = counts["ratchet"] <= baseline and counts["requirement"] == 0
+    detail = "" if ok else (f"run {script} to list the findings "
+                            f"({counts['requirement']} commit(s) without a Requirement trailer)")
+    return Result("evidence-contract", PASS if ok else FAIL, detail,
+                  counts["ratchet"], baseline)
+
+
 # ---------------------------------------------------------------- registry
 
 
@@ -1928,10 +1949,7 @@ def build_gates(baseline: dict) -> list[Gate]:
         Gate("evidence-contract",
              "every behavioural change carries evidence and every checker carries provenance",
              "ratchet",
-             lambda: gate_count_checker(
-                 "evidence-contract", "scripts/check_evidence_contract.py",
-                 baseline.get("evidence_contract", 29),
-             ),
+             lambda: gate_evidence_contract(baseline.get("evidence_contract", 29)),
              remediation="run scripts/check_evidence_contract.py; add a test or Evidence: "
                          "trailer, and add Proven-against: to every registered checker",
              tags=["static", "process", "evidence"]),
@@ -1975,6 +1993,36 @@ def build_gates(baseline: dict) -> list[Gate]:
              remediation="run scripts/check_requirements_trace.py; point the requirement at "
                         "evidence that exists or write the missing test/gate",
              tags=["static", "process", "evidence"]),
+        Gate("reverse-trace",
+             "every registered gate and browser journey is cited by a requirement it serves",
+             "ratchet",
+             lambda: gate_count_checker(
+                "reverse-trace", "scripts/check_reverse_trace.py",
+                baseline.get("reverse_trace", 0),
+             ),
+             remediation="run scripts/check_reverse_trace.py; cite the check as verification "
+                        "evidence of the requirement it serves in docs/se/requirements.json",
+             tags=["static", "process", "evidence"]),
+        Gate("risks-trace",
+             "every delivery risk in docs/se/risks.json is rated, owned by a persona and "
+             "answered by a mitigation, acceptance or evidence that exists",
+             "zero",
+             lambda: gate_count_checker(
+                "risks-trace", "scripts/check_risks_trace.py", 0,
+             ),
+             remediation="run scripts/check_risks_trace.py; fix the entry in docs/se/risks.json",
+             tags=["static", "process", "risk"]),
+        Gate("review-events",
+             "every approved requirements, design or readiness handoff carries a review "
+             "by a role other than its author",
+             "ratchet",
+             lambda: gate_count_checker(
+                "review-events", "scripts/check_review_events.py",
+                baseline.get("review_events", 0),
+             ),
+             remediation="run scripts/check_review_events.py; add docs/se/reviews/"
+                        "<handoff-file-stem>.json after a real review by a different role",
+             tags=["static", "process", "handoff"]),
         Gate("ai-evidence-rules", "every AI persona carries evidence/no-fabrication rules",
              "zero",
              lambda: gate_count_checker(

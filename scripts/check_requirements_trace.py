@@ -11,7 +11,8 @@ docs/se/requirements.json is the register. This checker reads it and holds
 each requirement to the forward trace -- requirement -> verification evidence:
 
 1. unique id of the form ENT-REQ-nnn.
-2. a stakeholder, a level (system/subsystem/component), and a statement written
+2. a stakeholder that is a persona in ARCHETYPES (tests/smoke/conftest.py), a
+   level (system/subsystem/component), and a statement written
    as a requirement: it contains "shall".
 3. a measure -- the number or condition that decides it, not a restatement.
 4. a verification method from the four NASA uses -- test, analysis, inspection,
@@ -35,56 +36,39 @@ naming each; green at 0 once restored.
 from __future__ import annotations
 
 import argparse
-import ast
-import json
 import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import se_register  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REGISTER = os.path.join("docs", "se", "requirements.json")
+REGISTER = "docs/se/requirements.json"
 ID = re.compile(r"^ENT-REQ-\d{3,}$")
 LEVELS = ("system", "subsystem", "component")
 METHODS = ("test", "analysis", "inspection", "demonstration")
 SHALL = re.compile(r"\bshall\b", re.I)
-
-
-def registered_gates(root: str) -> set[str]:
-    path = os.path.join(root, "scripts", "verify.py")
-    try:
-        with open(path, encoding="utf-8") as fh:
-            tree = ast.parse(fh.read())
-    except (OSError, SyntaxError, UnicodeDecodeError):
-        return set()
-    names = set()
-    for node in ast.walk(tree):
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-                and node.func.id == "Gate" and node.args
-                and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
-            names.add(node.args[0].value)
-    return names
-
-
-def _text(value) -> bool:
-    return isinstance(value, str) and bool(value.strip())
+_text = se_register.text
 
 
 def scan(root: str) -> list[str]:
-    path = os.path.join(root, REGISTER)
-    rel = REGISTER.replace(os.sep, "/")
-    try:
-        with open(path, encoding="utf-8") as fh:
-            data = json.load(fh)
-    except OSError:
+    rel = REGISTER
+    data, reason = se_register.load_json(root, REGISTER)
+    if reason == "missing":
         return ["%s: [requirements-register] missing -- the register is the trace" % rel]
-    except ValueError as exc:
-        return ["%s: [requirements-register] not valid JSON (%s)" % (rel, exc)]
+    if reason:
+        return ["%s: [requirements-register] %s" % (rel, reason)]
     items = data.get("requirements") if isinstance(data, dict) else None
     if not isinstance(items, list) or not items:
         return ["%s: [requirements-register] needs a non-empty 'requirements' list" % rel]
 
-    gates = registered_gates(root)
+    gates = se_register.registered_gates(root)
+    known_personas = se_register.personas(root)
     problems: list[str] = []
+    if not known_personas:
+        problems.append("%s: [requirements-stakeholder] no personas readable from %s, so "
+                        "stakeholders cannot be validated" % (rel, se_register.PERSONA_SOURCE))
     ids = [i.get("id") for i in items if isinstance(i, dict)]
 
     for index, item in enumerate(items):
@@ -98,8 +82,9 @@ def scan(root: str) -> list[str]:
         elif ids.count(rid) > 1:
             problems.append("%s: [requirements-id] %s is used more than once" % (rel, rid))
 
-        if not _text(item.get("stakeholder")):
-            problems.append("%s: [requirements-stakeholder] %s names no stakeholder" % (rel, label))
+        if known_personas and item.get("stakeholder") not in known_personas:
+            problems.append("%s: [requirements-stakeholder] %s stakeholder %r is not a persona "
+                            "in ARCHETYPES" % (rel, label, item.get("stakeholder")))
         if item.get("level") not in LEVELS:
             problems.append("%s: [requirements-level] %s level must be one of %s"
                             % (rel, label, "/".join(LEVELS)))
@@ -126,13 +111,9 @@ def scan(root: str) -> list[str]:
                             % (rel, label))
             continue
         for entry in evidence:
-            if entry.startswith("gate:"):
-                if entry[5:] not in gates:
-                    problems.append("%s: [requirements-evidence] %s cites %s, which is not a gate "
-                                    "registered in scripts/verify.py" % (rel, label, entry))
-            elif not os.path.exists(os.path.join(root, *entry.split("/"))):
-                problems.append("%s: [requirements-evidence] %s cites %s, which does not exist"
-                                % (rel, label, entry))
+            why = se_register.evidence_problem(root, entry, gates)
+            if why:
+                problems.append("%s: [requirements-evidence] %s %s" % (rel, label, why))
         if method == "test" and not any(
             e.startswith("tests/") and os.path.isfile(os.path.join(root, e)) for e in evidence
         ):

@@ -42,6 +42,18 @@ a trailer proves it worked once, a test proves it keeps working.
 Exempt, because they change nothing a user can observe: `docs/`, `tests/`,
 `scripts/`, `migrations/`, and `.md`/`.json`/`.css` files.
 
+The same commits also name the requirement they serve, so the trace in
+`docs/se/requirements.json` reaches the change:
+
+```
+Requirement: ENT-REQ-001
+Requirement: none dependency bump with no stated need
+```
+
+Every id must exist in the register, and `none` needs a reason. This applies
+forward only; it is checked on HEAD and on `--range`, and history is not
+rewritten.
+
 ## Rule 2 — a gate carries its proof
 
 `TESTING_STANDARD.md` rule 7 has always required that a new gate be proven
@@ -91,8 +103,8 @@ not represented as qualification evidence.
 | AI / ML architect | `ai` | 4 |
 | product architect | `product`, `journey` | 0 |
 | business architect | `business` | 0 |
-| service designer | `handoff` | 1 |
-| data / evidence analyst | `evidence` | 3 |
+| service designer | `handoff` | 2 |
+| data / evidence analyst | `evidence` | 4 |
 | integration architect | `integration` | 0 |
 | UI / interaction architect | `rendered` | 0 |
 | information architect | `wayfinding` | 0 |

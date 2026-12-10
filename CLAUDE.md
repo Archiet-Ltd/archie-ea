@@ -83,8 +83,14 @@ The `handoff-records` gate now reads `docs/handoffs/`: a record approved with
 unmet conditions, or acted on while its upstream handoff is unapproved, fails
 the build. Requirements for Entelim itself live in `docs/se/requirements.json`,
 each with a measure and verification evidence checked by `requirements-trace`.
-How both tailor NASA's systems engineering processes, and which steps remain
-unenforced, is in [`docs/SE_PROCESS.md`](docs/SE_PROCESS.md).
+The reverse trace (`reverse-trace`) counts gates and browser journeys that no
+requirement cites; delivery risks live in `docs/se/risks.json` (`risks-trace`);
+`review-events` requires an independent review record in `docs/se/reviews/` for
+each approved requirements, design or readiness handoff; and a commit that
+changes behaviour under `app/` carries a `Requirement:` trailer (see
+`DELIVERY_CONTRACT.md` Rule 1). How these tailor NASA's systems engineering
+processes, and which steps remain unenforced, is in
+[`docs/SE_PROCESS.md`](docs/SE_PROCESS.md).
 
 The standalone browser QA agent (`qa/qa-config.yml`) and Kilo Code
 (`kilo.jsonc`) referenced by earlier drafts of this workflow are **not
@@ -515,7 +521,7 @@ counts only the families in `BANNED_FAMILIES` (`scripts/check_design_tokens.py`)
 `orange` or `cyan` class is right per DESIGN.md but moves this number by zero, and a
 line carrying a `token-migration-ok` marker is already excluded from the count.
 
-**All 75 gates, in registry order (`scripts/verify.py`, `build_gates`) — this table
+**All 78 gates, in registry order (`scripts/verify.py`, `build_gates`) — this table
 is a snapshot, not generated. Run `grep -oE '^\s*Gate\("[a-z-]+"' scripts/verify.py`
 to reconfirm the count before trusting it:**
 
@@ -547,6 +553,9 @@ to reconfirm the count before trusting it:**
 | `role-gate-coverage` | a declared delivery role resolving to no verifier gate | ratchet @ 6 |
 | `handoff-records` | a docs/handoffs record that is malformed, approved with unmet conditions, or acted on while its upstream handoff is unapproved | ratchet @ 3 (history; new records must be clean) |
 | `requirements-trace` | a requirement in docs/se/requirements.json with no measure, or verification evidence (file or registered gate) that does not exist | must be 0 |
+| `reverse-trace` | a registered gate or tests/smoke, tests/journeys file that no requirement cites | must be 0 (261 historical findings named in `docs/se/grandfathered/`) |
+| `risks-trace` | a docs/se/risks.json entry that is unrated, owned by a non-persona, open at high impact with no mitigation, or closed on evidence that does not exist | must be 0 |
+| `review-events` | an approved requirements, design or readiness handoff with no review event, or a review by its own author | must be 0 (12 historical findings named in `docs/se/grandfathered/`; new handoffs must carry a review) |
 | `ai-evidence-rules` | an AI persona missing evidence/no-fabrication rules | must be 0 |
 | `ai-tool-guard` | an AI mutating tool bypassing permission/approval classification | must be 0 |
 | `ai-untrusted-content` | retrieved AI context entering a system prompt without fencing | must be 0 |
