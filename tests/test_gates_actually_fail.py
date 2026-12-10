@@ -581,6 +581,43 @@ CASES += [
 ]
 
 
+def _verdicts(root, defective):
+    """A verdict for an unknown requirement whose frozen test passed with the change off."""
+    _se_scaffold(root, ["gate:real-gate"])
+    _write(root, "docs/se/verdicts/B-DEMO-1.json", json.dumps({
+        "brief": "B-DEMO-1",
+        "requirement": "ENT-REQ-999" if defective else "ENT-REQ-001",
+        "fix_off": "pass" if defective else "fail",
+        "fix_on": "pass",
+        "tests_sha256": "a" * 64,
+        "base_commit": "b" * (7 if defective else 40),
+        "test": "tests/test_demo.py",
+        "at": "2026-12-11T00:00:00Z"}))
+
+
+def _verdicts_symlink(root, defective):
+    """A verdict whose test path runs through a symlink out of the repository."""
+    _verdicts(root, False)
+    outside = os.path.join(str(root), os.pardir, "outside-" + os.path.basename(str(root)))
+    os.makedirs(outside, exist_ok=True)
+    link = os.path.join(str(root), "tests-link")
+    try:
+        os.symlink(outside, link, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks are not available here")
+    path = os.path.join(str(root), "docs", "se", "verdicts", "B-DEMO-1.json")
+    with open(path, encoding="utf-8") as fh:
+        record = json.load(fh)
+    record["test"] = "tests-link/test_demo.py" if defective else "tests/test_demo.py"
+    _write(root, "docs/se/verdicts/B-DEMO-1.json", json.dumps(record))
+
+
+CASES += [
+    ("check_verdicts.py", _verdicts),
+    ("check_verdicts.py", _verdicts_symlink),
+]
+
+
 @pytest.mark.parametrize("script,builder", CASES, ids=[c[0] for c in CASES])
 def test_the_gate_fires_on_its_own_defect(script, builder, tmpdir):
     """Red on the defect, green without it. Both halves, every run."""

@@ -154,6 +154,17 @@
         "method": "inspection",
         "evidence": ["docs/se/risks.json", "gate:risks-trace"]
       }
+    },
+    {
+      "id": "ENT-REQ-015",
+      "level": "system",
+      "stakeholder": "cto",
+      "statement": "The autonomous delivery pipeline shall accept a brief only when it names a requirement in the register, and shall record a verdict that the frozen test failed with the change off and passed with it on before a requirement is reported verified.",
+      "measure": "Verdict files naming no real requirement or not recording the failing-then-passing pair: 0.",
+      "verification": {
+        "method": "inspection",
+        "evidence": ["docs/SE_PROCESS.md", "gate:verdicts-trace"]
+      }
     }
   ]
 }

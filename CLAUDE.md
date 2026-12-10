@@ -521,7 +521,7 @@ counts only the families in `BANNED_FAMILIES` (`scripts/check_design_tokens.py`)
 `orange` or `cyan` class is right per DESIGN.md but moves this number by zero, and a
 line carrying a `token-migration-ok` marker is already excluded from the count.
 
-**All 78 gates, in registry order (`scripts/verify.py`, `build_gates`) — this table
+**All 79 gates, in registry order (`scripts/verify.py`, `build_gates`) — this table
 is a snapshot, not generated. Run `grep -oE '^\s*Gate\("[a-z-]+"' scripts/verify.py`
 to reconfirm the count before trusting it:**
 
@@ -556,6 +556,7 @@ to reconfirm the count before trusting it:**
 | `reverse-trace` | a registered gate or tests/smoke, tests/journeys file that no requirement cites | must be 0 (261 historical findings named in `docs/se/grandfathered/`) |
 | `risks-trace` | a docs/se/risks.json entry that is unrated, owned by a non-persona, open at high impact with no mitigation, or closed on evidence that does not exist | must be 0 |
 | `review-events` | an approved requirements, design or readiness handoff with no review event, or a review by its own author | must be 0 (12 historical findings named in `docs/se/grandfathered/`; new handoffs must carry a review) |
+| `verdicts-trace` | a docs/se/verdicts/ file naming no real requirement, or not recording its frozen test failing with the change off and passing with it on | must be 0 |
 | `ai-evidence-rules` | an AI persona missing evidence/no-fabrication rules | must be 0 |
 | `ai-tool-guard` | an AI mutating tool bypassing permission/approval classification | must be 0 |
 | `ai-untrusted-content` | retrieved AI context entering a system prompt without fencing | must be 0 |

@@ -2023,6 +2023,16 @@ def build_gates(baseline: dict) -> list[Gate]:
              remediation="run scripts/check_review_events.py; add docs/se/reviews/"
                         "<handoff-file-stem>.json after a real review by a different role",
              tags=["static", "process", "handoff"]),
+        Gate("verdicts-trace",
+             "every pipeline verdict names a real requirement and records its frozen test "
+             "failing with the change off and passing with it on",
+             "zero",
+             lambda: gate_count_checker(
+                "verdicts-trace", "scripts/check_verdicts.py", 0,
+             ),
+             remediation="run scripts/check_verdicts.py; re-run the brief through the pipeline "
+                        "rather than editing docs/se/verdicts/<brief>.json",
+             tags=["static", "process", "evidence"]),
         Gate("ai-evidence-rules", "every AI persona carries evidence/no-fabrication rules",
              "zero",
              lambda: gate_count_checker(
