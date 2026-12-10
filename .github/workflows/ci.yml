@@ -1263,6 +1263,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Keep this job's temp files in its own directory
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Create an isolated virtual environment for this job's dependencies
         # A self-hosted runner keeps its home directory between jobs, so pip can
         # resolve against a leftover ~/.local. A venv scoped to this checkout
@@ -1328,7 +1330,7 @@ jobs:
           path: |
             tests/smoke/_artifacts/chromium-main-${{ matrix.shard }}.xml
             tests/smoke/_shots/
-            /tmp/smoke-server-*.log
+            ${{ runner.temp }}/smoke-server-*.log
           if-no-files-found: ignore
           retention-days: 30
 
@@ -1363,6 +1365,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Keep this job's temp files in its own directory
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Create an isolated virtual environment for this job's dependencies
         run: |
           python -m venv --clear .venv
@@ -1420,7 +1424,7 @@ jobs:
           path: |
             tests/smoke/_artifacts/chromium-adversarial.xml
             tests/smoke/_shots/
-            /tmp/smoke-server-*.log
+            ${{ runner.temp }}/smoke-server-*.log
           if-no-files-found: ignore
           retention-days: 30
 
@@ -1455,6 +1459,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Keep this job's temp files in its own directory
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Create an isolated virtual environment for this job's dependencies
         run: |
           python -m venv --clear .venv
@@ -1531,7 +1537,7 @@ jobs:
             tests/smoke/_artifacts/chromium-ai-protocol.xml
             tests/smoke/_artifacts/chromium-guide-history.xml
             tests/smoke/_shots/
-            /tmp/smoke-server-*.log
+            ${{ runner.temp }}/smoke-server-*.log
           if-no-files-found: ignore
           retention-days: 30
 
@@ -1617,6 +1623,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Keep this job's temp files in its own directory
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Create an isolated virtual environment for this job's dependencies
         run: |
           python -m venv --clear .venv
@@ -1693,7 +1701,7 @@ jobs:
           path: |
             tests/smoke/_shots/
             tests/smoke/_artifacts/
-            /tmp/smoke-server-*.log
+            ${{ runner.temp }}/smoke-server-*.log
           if-no-files-found: ignore
           retention-days: 30
 
@@ -1738,13 +1746,10 @@ jobs:
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Install CPU-only torch
         run: pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Resolve the postgres port and pick a free app port
+      - name: Resolve the postgres port
         run: |
           echo "TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_walkthrough" >> "$GITHUB_ENV"
           echo "DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/archie_walkthrough" >> "$GITHUB_ENV"
-          APP_PORT=$(python -c "import socket; s = socket.socket(); s.bind(('127.0.0.1', 0)); print(s.getsockname()[1])")
-          echo "APP_PORT=$APP_PORT" >> "$GITHUB_ENV"
-          echo "WALKTHROUGH_BASE_URL=http://127.0.0.1:$APP_PORT" >> "$GITHUB_ENV"
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
@@ -1769,11 +1774,24 @@ jobs:
           python scripts/seed_walkthrough_users.py
       - name: Start the app
         run: |
-          nohup python -m flask --app manage run --no-reload --port "$APP_PORT" > "$RUNNER_TEMP/walkthrough-server.log" 2>&1 &
-          for _ in $(seq 1 60); do
-            curl -sf -o /dev/null "$WALKTHROUGH_BASE_URL/account/login" && break
-            sleep 5
+          # The port is chosen here, right before the bind, because the earlier
+          # steps take minutes and other jobs on this host take ports meanwhile.
+          ready=0
+          for attempt in 1 2 3 4 5; do
+            APP_PORT=$(python -c "import socket; s = socket.socket(); s.bind(('127.0.0.1', 0)); print(s.getsockname()[1])")
+            nohup python -m flask --app manage run --no-reload --port "$APP_PORT" > "$RUNNER_TEMP/walkthrough-server.log" 2>&1 &
+            SERVER_PID=$!
+            for _ in $(seq 1 60); do
+              kill -0 "$SERVER_PID" 2>/dev/null || break
+              if curl -sf -o /dev/null "http://127.0.0.1:$APP_PORT/account/login"; then ready=1; break; fi
+              sleep 5
+            done
+            [ "$ready" = 1 ] && break
+            kill "$SERVER_PID" 2>/dev/null || true
+            echo "App did not come up on port $APP_PORT (attempt $attempt); trying another port."
           done
+          if [ "$ready" != 1 ]; then cat "$RUNNER_TEMP/walkthrough-server.log"; exit 1; fi
+          echo "WALKTHROUGH_BASE_URL=http://127.0.0.1:$APP_PORT" >> "$GITHUB_ENV"
       - name: Walk every archetype
         run: python scripts/walkthrough_archetypes.py
       - name: Upload the report
