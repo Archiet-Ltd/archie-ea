@@ -1954,6 +1954,27 @@ def build_gates(baseline: dict) -> list[Gate]:
              remediation="run scripts/check_role_gate_coverage.py; add/tag the missing gate "
                          "or document role-gate-ok: <reason>",
              tags=["static", "process"]),
+        Gate("handoff-records",
+             "every delivery handoff record is well-formed, and none is approved with "
+             "unmet conditions or acted on while unapproved",
+             "ratchet",
+             lambda: gate_count_checker(
+                "handoff-records", "scripts/check_handoff_records.py",
+                baseline.get("handoff_records", 0),
+             ),
+             remediation="run scripts/check_handoff_records.py; mark the record pending until "
+                        "its unmet conditions are met, or fix its shape/file name",
+             tags=["static", "process", "handoff"]),
+        Gate("requirements-trace",
+             "every requirement in docs/se/requirements.json names a measure and verification "
+             "evidence that exists",
+             "zero",
+             lambda: gate_count_checker(
+                "requirements-trace", "scripts/check_requirements_trace.py", 0,
+             ),
+             remediation="run scripts/check_requirements_trace.py; point the requirement at "
+                        "evidence that exists or write the missing test/gate",
+             tags=["static", "process", "evidence"]),
         Gate("ai-evidence-rules", "every AI persona carries evidence/no-fabrication rules",
              "zero",
              lambda: gate_count_checker(

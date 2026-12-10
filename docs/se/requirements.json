@@ -1,0 +1,137 @@
+{
+  "_note": "Entelim's own system requirements, kept beside the code so CI can check them without a database. Each requirement states what the product shall do for a stakeholder, the measure that decides it, and the verification that proves it. verification.evidence entries are repo paths (must exist) or gate:<name> (must be a registered verify.py gate). Checked by scripts/check_requirements_trace.py.",
+  "requirements": [
+    {
+      "id": "ENT-REQ-001",
+      "level": "system",
+      "stakeholder": "platform admin",
+      "statement": "The platform shall return a tenant only its own organisation's records, on every read and write path.",
+      "measure": "Cross-organisation rows visible to another tenant: 0.",
+      "verification": {
+        "method": "test",
+        "evidence": ["tests/test_tenant_isolation.py", "gate:tenant-scoping", "gate:raw-sql-tenancy"]
+      }
+    },
+    {
+      "id": "ENT-REQ-002",
+      "level": "system",
+      "stakeholder": "enterprise architect",
+      "statement": "The platform shall hold one system of record per concept, so every screen answering the same question returns the same answer.",
+      "measure": "Concepts whose surfaces disagree, as counted by the store-agreement ratchet.",
+      "verification": {
+        "method": "analysis",
+        "evidence": ["docs/adr/0008-one-system-of-record.md", "gate:store-agreement", "gate:canonical-store"]
+      }
+    },
+    {
+      "id": "ENT-REQ-003",
+      "level": "system",
+      "stakeholder": "CTO",
+      "statement": "The platform shall show a missing value as missing, and shall not display an invented one.",
+      "measure": "Fabricated values reaching the UI, as counted by the fabricated-data gate: 0.",
+      "verification": {
+        "method": "inspection",
+        "evidence": ["gate:fabricated-data"]
+      }
+    },
+    {
+      "id": "ENT-REQ-004",
+      "level": "system",
+      "stakeholder": "solution architect",
+      "statement": "A persona shall be able to complete each write journey by operating the rendered controls, with the result persisted after a reload.",
+      "measure": "Archetype journeys passing in the browser suite.",
+      "verification": {
+        "method": "demonstration",
+        "evidence": ["tests/smoke/test_archetype_journeys.py", "gate:dead-interactions"]
+      }
+    },
+    {
+      "id": "ENT-REQ-005",
+      "level": "system",
+      "stakeholder": "security architect",
+      "statement": "The platform shall let each persona reach only the routes that persona is entitled to.",
+      "measure": "Archetype-by-route cells that disagree with the declared matrix: 0.",
+      "verification": {
+        "method": "test",
+        "evidence": ["tests/smoke/test_authorisation_matrix.py"]
+      }
+    },
+    {
+      "id": "ENT-REQ-006",
+      "level": "system",
+      "stakeholder": "security architect",
+      "statement": "Every state-changing request shall be protected against cross-site request forgery.",
+      "measure": "Write routes with no CSRF protection or justified opt-out: 0.",
+      "verification": {
+        "method": "inspection",
+        "evidence": ["gate:csrf-coverage"]
+      }
+    },
+    {
+      "id": "ENT-REQ-007",
+      "level": "system",
+      "stakeholder": "platform admin",
+      "statement": "A schema change shall be applied without destroying existing data, and drift between models and the database shall be detected.",
+      "measure": "Model/database column drift reported by reconcile-schema: 0.",
+      "verification": {
+        "method": "analysis",
+        "evidence": ["docs/adr/0002-schema-management.md", "gate:schema-drift"]
+      }
+    },
+    {
+      "id": "ENT-REQ-008",
+      "level": "system",
+      "stakeholder": "platform admin",
+      "statement": "A deployment shall prove, from outside the running container, that the intended commit is the one serving.",
+      "measure": "Deploys reported successful without the served build id matching the target commit: 0.",
+      "verification": {
+        "method": "demonstration",
+        "evidence": ["scripts/deploy_verified.sh"]
+      }
+    },
+    {
+      "id": "ENT-REQ-009",
+      "level": "system",
+      "stakeholder": "security architect",
+      "statement": "An AI-originated write shall take effect only after the approval the operator has configured.",
+      "measure": "AI mutating tools bypassing permission classification or approval: 0.",
+      "verification": {
+        "method": "test",
+        "evidence": ["tests/test_ai_approval_handoff.py", "gate:ai-tool-guard", "gate:ai-approval-honoured"]
+      }
+    },
+    {
+      "id": "ENT-REQ-010",
+      "level": "system",
+      "stakeholder": "security architect",
+      "statement": "The platform shall run in a network with no public internet access.",
+      "measure": "UI assets loaded from a public CDN: 0.",
+      "verification": {
+        "method": "inspection",
+        "evidence": ["docs/adr/0005-enterprise-network-readiness.md", "gate:air-gap"]
+      }
+    },
+    {
+      "id": "ENT-REQ-011",
+      "level": "system",
+      "stakeholder": "application manager",
+      "statement": "The platform's screens shall meet WCAG 2.2 AA as a build standard and shall not visibly regress.",
+      "measure": "Axe violations above the committed baseline and screens diverging from the committed images beyond tolerance: 0.",
+      "verification": {
+        "method": "test",
+        "evidence": ["tests/smoke/test_accessibility_audit.py", "tests/smoke/test_visual_regression.py"]
+      }
+    },
+    {
+      "id": "ENT-REQ-012",
+      "level": "system",
+      "stakeholder": "CTO",
+      "statement": "Work shall move to the next delivery role only from an approved handoff with every gate condition met.",
+      "measure": "Handoff records breaking the approval rules, held by the handoff-records ratchet.",
+      "verification": {
+        "method": "inspection",
+        "evidence": ["docs/DELIVERY_CONTRACT.md", "gate:handoff-records"]
+      }
+    }
+  ]
+}

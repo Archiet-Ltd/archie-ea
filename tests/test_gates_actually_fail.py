@@ -478,6 +478,39 @@ def _metric_provenance(root, defective):
            '    return jsonify({"coverage_percent": ' + value + "})" + NEWLINE)
 
 
+def _handoff_records(root, defective):
+    """A handoff approved while a gate condition is still unmet."""
+    unmet = ["playwright_journey_not_added"] if defective else []
+    _write(root, "docs/handoffs/demo-builder-to-refuter.json",
+           json.dumps({
+               "from": "builder", "to": "refuter", "artifact": "a.md",
+               "approval_status": "approved",
+               "gate_conditions": ["journey_added"],
+               "unmet_conditions": unmet,
+               "timestamp": "2026-12-10T00:00:00Z",
+           }))
+
+
+def _requirements_trace(root, defective):
+    """A requirement citing a gate that is not registered in verify.py."""
+    _write(root, "scripts/verify.py",
+           "def build_gates():" + NEWLINE +
+           '    return [Gate("real-gate", "d", "zero", None)]' + NEWLINE)
+    cited = "gate:missing-gate" if defective else "gate:real-gate"
+    _write(root, "docs/se/requirements.json", json.dumps({"requirements": [{
+        "id": "ENT-REQ-001", "level": "system", "stakeholder": "CTO",
+        "statement": "The platform shall do the thing.",
+        "measure": "Occurrences of the defect: 0.",
+        "verification": {"method": "inspection", "evidence": [cited]},
+    }]}))
+
+
+CASES += [
+    ("check_handoff_records.py", _handoff_records),
+    ("check_requirements_trace.py", _requirements_trace),
+]
+
+
 CASES += [
     ("check_collapsed_nav_affordance.py", _collapsed_nav_affordance),
     ("check_nav_icon_ambiguity.py", _nav_icon_ambiguity),
