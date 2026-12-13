@@ -52,6 +52,21 @@ from app.modules.ai_chat.tools.route_read_tools import (
     resolve_connector_tool,
     scrub_credentials,
 )
+from app.modules.mcp.record_tools import (
+    connector_write_tools,
+    install_mcp_write_tools,
+    MCP_WRITE_SCOPE as _MCP_WRITE_SCOPE_FALLBACK,
+)
+
+# Import MCP_WRITE_SCOPE from oauth_provider.scopes with fallback to the
+# literal defined in record_tools.py. This allows the other seat to add the
+# constant to scopes.py in parallel without creating a circular import or
+# requiring a specific deployment order.
+try:
+    from app.modules.oauth_provider.scopes import MCP_WRITE_SCOPE
+except ImportError:
+    MCP_WRITE_SCOPE = _MCP_WRITE_SCOPE_FALLBACK
+
 from app.modules.oauth_provider.scopes import MCP_READ_SCOPE
 
 logger = logging.getLogger(__name__)
@@ -161,23 +176,30 @@ def _csrf_guard():
     return None
 
 
-def _audit_tool_call(tool_name, org_id, user_id, status) -> None:
+def _audit_tool_call(tool_name, org_id, user_id, status, element_id=None) -> None:
     """Record the call in the one audit log. Never raises."""
     try:
         from app.models.audit_log import AuditLog
+        from app import db
 
-        AuditLog.log(
+        entry = AuditLog.log(
             action="mcp_tool_call",
-            entity_type="mcp_tool",
-            entity_name=tool_name,
+            table_name="mcp_tool",
+            record_id=element_id,
+            new_value={"status": status, "tool": tool_name},
             organization_id=org_id,
             user_id=user_id,
             ip_address=request.remote_addr,
-            description=f"Assistant connector called {tool_name}",
-            status=status,
         )
+        if entry is not None:
+            db.session.flush()
     except Exception:
         logger.warning("mcp audit write failed", exc_info=True)
+
+
+# Install the MCP write tools on ToolExecutor at module load time.
+# This mirrors how route_read_tools and archimate element tools are installed.
+_MCP_WRITE_TOOLS_INSTALLED = install_mcp_write_tools(ToolExecutor)
 
 
 @mcp_bp.route("", methods=["POST"])
@@ -216,17 +238,37 @@ def mcp_endpoint():
         if not current_user.is_authenticated:
             return jsonify(_jsonrpc_error(req_id, JSONRPC_INTERNAL_ERROR,
                                           "Authentication required")), 401
-        return jsonify(_jsonrpc_result(req_id, {"tools": connector_tools()}))
+
+        # Base read tools (always visible to authenticated callers)
+        tools = connector_tools()
+
+        # If the caller holds mcp:write scope, also include write tools
+        if getattr(g, "auth_mode", None) == "bearer":
+            bearer_token = getattr(g, "bearer_token", None)
+            granted_scopes = set((bearer_token.scope or "").split()) if bearer_token else set()
+            if MCP_WRITE_SCOPE in granted_scopes:
+                tools.extend(connector_write_tools())
+
+        return jsonify(_jsonrpc_result(req_id, {"tools": tools}))
 
     if method == "tools/call":
         params = body.get("params", {})
         tool_name = params.get("name", "")
         arguments = params.get("arguments", {})
 
+        # First try to resolve as a read tool
         catalogue_name = resolve_connector_tool(tool_name)
+
+        # If not a read tool, check if it's a write tool
+        is_write_tool = False
         if catalogue_name is None:
-            return jsonify(_jsonrpc_error(req_id, JSONRPC_METHOD_NOT_FOUND,
-                                          f"Tool not found: {tool_name}")), 404
+            # Check if it's one of our write tools
+            if tool_name in ("record_requirement", "record_gap"):
+                catalogue_name = tool_name
+                is_write_tool = True
+            else:
+                return jsonify(_jsonrpc_error(req_id, JSONRPC_METHOD_NOT_FOUND,
+                                              f"Tool not found: {tool_name}")), 404
 
         # Authenticated via Bearer token by the request_loader in
         # app.modules.oauth_provider.identity, resolved the first time
@@ -244,11 +286,21 @@ def mcp_endpoint():
         if getattr(g, "auth_mode", None) == "bearer":
             bearer_token = getattr(g, "bearer_token", None)
             granted_scopes = set((bearer_token.scope or "").split()) if bearer_token else set()
-            if MCP_READ_SCOPE not in granted_scopes:
-                return jsonify(_jsonrpc_error(
-                    req_id, JSONRPC_INTERNAL_ERROR,
-                    f"insufficient_scope: this token does not have {MCP_READ_SCOPE}",
-                )), 403
+
+            if is_write_tool:
+                # Write tools require mcp:write scope
+                if MCP_WRITE_SCOPE not in granted_scopes:
+                    return jsonify(_jsonrpc_error(
+                        req_id, JSONRPC_INTERNAL_ERROR,
+                        f"insufficient_scope: this token does not have {MCP_WRITE_SCOPE}",
+                    )), 403
+            else:
+                # Read tools require mcp:read scope
+                if MCP_READ_SCOPE not in granted_scopes:
+                    return jsonify(_jsonrpc_error(
+                        req_id, JSONRPC_INTERNAL_ERROR,
+                        f"insufficient_scope: this token does not have {MCP_READ_SCOPE}",
+                    )), 403
 
         # Meter the call
         try:
@@ -275,12 +327,11 @@ def mcp_endpoint():
                 return jsonify(_jsonrpc_error(
                     req_id, JSONRPC_INTERNAL_ERROR, "Organisation scope unavailable.",
                 )), 403
-            result = fence_connector_result(catalogue_name, scrub_credentials(
-                ToolExecutor(user_id=user_id).execute(
-                    ToolCall(id=f"mcp-{req_id}", name=catalogue_name, arguments=arguments),
-                    propagate_errors=True,
-                )
-            ))
+            raw_result = ToolExecutor(user_id=user_id).execute(
+                ToolCall(id=f"mcp-{req_id}", name=catalogue_name, arguments=arguments),
+                propagate_errors=True,
+            )
+            result = fence_connector_result(catalogue_name, scrub_credentials(raw_result))
             elapsed_ms = int((time.monotonic() - start) * 1000)
 
             logger.info(
@@ -288,7 +339,29 @@ def mcp_endpoint():
                 tool_name, g.current_org_id, current_user.id, elapsed_ms,
             )
 
-            _audit_tool_call(tool_name, org_id, user_id, "success")
+            # Handle write tool validation errors: return JSON-RPC error instead of result
+            if is_write_tool and isinstance(result, dict) and result.get("success") is False:
+                error_info = result.get("error", {})
+                error_message = error_info.get("message", "Validation failed")
+                # Include field details in message if present
+                details = error_info.get("details")
+                if details:
+                    field_names = ", ".join(details.keys())
+                    error_message = f"{error_message} (field: {field_names})"
+                _audit_tool_call(tool_name, org_id, user_id, "failure")
+                return jsonify(_jsonrpc_error(req_id, JSONRPC_INVALID_PARAMS, error_message)), 400
+
+            # Normalize read tool error responses that lack 'success' key
+            # (e.g., get_element cross-tenant not-find returns raw API error)
+            if not is_write_tool and isinstance(result, dict) and "success" not in result and "error" in result:
+                result = {"success": False, "error": result["error"]}
+
+            # Extract element_id for audit logging on successful write tool calls
+            audit_element_id = None
+            if is_write_tool and isinstance(result, dict) and result.get("success") is True:
+                audit_element_id = result.get("element_id")
+
+            _audit_tool_call(tool_name, org_id, user_id, "success", audit_element_id)
             return jsonify(_jsonrpc_result(req_id, {
                 "content": [{"type": "text", "text": json.dumps(result)}],
             }))
