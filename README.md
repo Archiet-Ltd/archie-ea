@@ -10,6 +10,8 @@ journey, and govern designs through an Architecture Review Board (ARB)."
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Commercial license available](https://img.shields.io/badge/Commercial%20license-available-success.svg)](COMMERCIAL-LICENSE.md)
 
+**Website and hosted plans: [entelim.org](https://entelim.org)** · [Features](https://entelim.org/features) · [Pricing](https://entelim.org/pricing) · [Compare](https://entelim.org/vs)
+
 **Entelim is an open-source, AI-native enterprise architecture platform for TOGAF 9.2 and
 ArchiMate 3.2** — model your application portfolio, run an AI-assisted solution-design
 journey, and govern designs through an **Architecture Review Board (ARB)**.
@@ -78,7 +80,7 @@ on Entelim:
 |---|---|---|---|
 | What | Self-hosted EA platform | Managed multi-tenant EA SaaS, SSO, real-time collaboration, premium AI, connectors | PRD → production code across 12+ stacks + 7 compliance frameworks |
 | For | Architects who self-host | Enterprises that want governed EA without ops | Founders/CTOs shipping compliant apps |
-| Link | — | **[reqarchitect.com](https://reqarchitect.com)** | **[archiet.dev](https://archiet.dev)** |
+| Link | — | **[entelim.org/pricing](https://entelim.org/pricing)** | — |
 
 Need to embed Entelim in a proprietary product or offer it as a service without AGPL
 obligations? A **[commercial license](COMMERCIAL-LICENSE.md)** is available.
