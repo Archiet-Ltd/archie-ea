@@ -114,7 +114,10 @@ def _bin_pack(weights: dict[str, int], total: int) -> dict[str, int]:
     """
     ordered = sorted(weights.items(), key=lambda pair: (-pair[1], pair[0]))
     loads = [0] * total
-    loads[0] = SHARD_0_CONNECTOR_HEAD_START_SECONDS * 1000
+    # Only the pytest job that runs the connector step opts in; a job without
+    # it (the browser shards) would otherwise leave shard 0 with no files.
+    if os.environ.get("CI_SHARD_0_CONNECTOR_STEP") == "1":
+        loads[0] = SHARD_0_CONNECTOR_HEAD_START_SECONDS * 1000
     assignment: dict[str, int] = {}
     for path, weight in ordered:
         shard = min(range(total), key=lambda i: (loads[i], i))

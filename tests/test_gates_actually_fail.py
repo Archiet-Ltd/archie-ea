@@ -478,12 +478,143 @@ def _metric_provenance(root, defective):
            '    return jsonify({"coverage_percent": ' + value + "})" + NEWLINE)
 
 
+def _handoff_records(root, defective):
+    """A handoff approved while a gate condition is still unmet."""
+    unmet = ["playwright_journey_not_added"] if defective else []
+    _write(root, "docs/handoffs/demo-builder-to-refuter.json",
+           json.dumps({
+               "from": "builder", "to": "refuter", "artifact": "a.md",
+               "approval_status": "approved",
+               "gate_conditions": ["journey_added"],
+               "unmet_conditions": unmet,
+               "timestamp": "2026-12-10T00:00:00Z",
+           }))
+
+
+def _requirements_trace(root, defective):
+    """A requirement citing a gate that is not registered in verify.py."""
+    _write(root, "scripts/verify.py",
+           "def build_gates():" + NEWLINE +
+           '    return [Gate("real-gate", "d", "zero", None)]' + NEWLINE)
+    cited = "gate:missing-gate" if defective else "gate:real-gate"
+    _write(root, "tests/smoke/conftest.py", 'ARCHETYPES = ["cto", "platform_admin"]' + NEWLINE)
+    _write(root, "docs/se/requirements.json", json.dumps({"requirements": [{
+        "id": "ENT-REQ-001", "level": "system", "stakeholder": "cto",
+        "statement": "The platform shall do the thing.",
+        "measure": "Occurrences of the defect: 0.",
+        "verification": {"method": "inspection", "evidence": [cited]},
+    }]}))
+
+
+def _se_scaffold(root, evidence):
+    _write(root, "scripts/verify.py",
+           "def build_gates():" + NEWLINE +
+           '    return [Gate("real-gate", "d", "zero", None)]' + NEWLINE)
+    _write(root, "tests/smoke/conftest.py", 'ARCHETYPES = ["cto", "platform_admin"]' + NEWLINE)
+    _write(root, "docs/se/requirements.json", json.dumps({"requirements": [{
+        "id": "ENT-REQ-001", "level": "system", "stakeholder": "cto",
+        "statement": "The platform shall do the thing.",
+        "measure": "Occurrences of the defect: 0.",
+        "verification": {"method": "inspection", "evidence": evidence},
+    }]}))
+
+
+def _reverse_trace(root, defective):
+    """A browser journey that no requirement cites."""
+    _write(root, "tests/smoke/test_orphan_journey.py", "def test_x():" + NEWLINE + "    pass" + NEWLINE)
+    cited = ["gate:real-gate"] + ([] if defective else ["tests/smoke/test_orphan_journey.py"])
+    _se_scaffold(root, cited)
+
+
+def _risks_trace(root, defective):
+    """An open high-impact risk with no mitigation, owned by a non-persona."""
+    _se_scaffold(root, ["gate:real-gate"])
+    risk = {"id": "RISK-001", "description": "Something could fail.", "likelihood": "low",
+            "impact": "high", "owner": "nobody" if defective else "cto", "status": "open",
+            "threatens": ["ENT-REQ-001"]}
+    if not defective:
+        risk["mitigation"] = {"plan": "Hold the count with a ratchet."}
+    _write(root, "docs/se/risks.json", json.dumps({"risks": [risk]}))
+
+
+def _review_events(root, defective):
+    """An approved design handoff whose only review is by its own author."""
+    _write(root, "docs/se/roles.json", json.dumps({"roles": ["tech-lead", "refuter"]}))
+    _write(root, "docs/handoffs/demo-tech-lead-to-builder.json", json.dumps({
+        "from": "tech-lead", "to": "builder", "artifact": "a.md",
+        "approval_status": "approved", "gate_conditions": ["brief_complete"],
+        "timestamp": "2026-12-10T00:00:00Z"}))
+    _write(root, "docs/se/reviews/demo-tech-lead-to-builder.json", json.dumps({
+        "handoff": "docs/handoffs/demo-tech-lead-to-builder.json", "kind": "design",
+        "author_role": "tech-lead",
+        "reviewer_role": "tech-lead" if defective else "refuter",
+        "decision": "approved", "findings": ["Checked the brief against the design."],
+        "timestamp": "2026-12-10T01:00:00Z"}))
+
+
+def _review_events_unknown_role(root, defective):
+    """A review by a role that is not in the committed registry."""
+    _review_events(root, False)
+    path = os.path.join(str(root), "docs", "se", "reviews", "demo-tech-lead-to-builder.json")
+    with open(path, encoding="utf-8") as fh:
+        record = json.load(fh)
+    record["reviewer_role"] = "imaginary-reviewer" if defective else "refuter"
+    _write(root, "docs/se/reviews/demo-tech-lead-to-builder.json", json.dumps(record))
+
+
+CASES += [
+    ("check_handoff_records.py", _handoff_records),
+    ("check_requirements_trace.py", _requirements_trace),
+    ("check_reverse_trace.py", _reverse_trace),
+    ("check_risks_trace.py", _risks_trace),
+    ("check_review_events.py", _review_events),
+    ("check_review_events.py", _review_events_unknown_role),
+]
+
+
 CASES += [
     ("check_collapsed_nav_affordance.py", _collapsed_nav_affordance),
     ("check_nav_icon_ambiguity.py", _nav_icon_ambiguity),
     ("check_nav_label_clarity.py", _nav_label_clarity),
     ("check_handoff_continuity.py", _handoff_continuity),
     ("check_metric_provenance.py", _metric_provenance),
+]
+
+
+def _verdicts(root, defective):
+    """A verdict for an unknown requirement whose frozen test passed with the change off."""
+    _se_scaffold(root, ["gate:real-gate"])
+    _write(root, "docs/se/verdicts/B-DEMO-1.json", json.dumps({
+        "brief": "B-DEMO-1",
+        "requirement": "ENT-REQ-999" if defective else "ENT-REQ-001",
+        "fix_off": "pass" if defective else "fail",
+        "fix_on": "pass",
+        "tests_sha256": "a" * 64,
+        "base_commit": "b" * (7 if defective else 40),
+        "test": "tests/test_demo.py",
+        "at": "2026-12-11T00:00:00Z"}))
+
+
+def _verdicts_symlink(root, defective):
+    """A verdict whose test path runs through a symlink out of the repository."""
+    _verdicts(root, False)
+    outside = os.path.join(str(root), os.pardir, "outside-" + os.path.basename(str(root)))
+    os.makedirs(outside, exist_ok=True)
+    link = os.path.join(str(root), "tests-link")
+    try:
+        os.symlink(outside, link, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks are not available here")
+    path = os.path.join(str(root), "docs", "se", "verdicts", "B-DEMO-1.json")
+    with open(path, encoding="utf-8") as fh:
+        record = json.load(fh)
+    record["test"] = "tests-link/test_demo.py" if defective else "tests/test_demo.py"
+    _write(root, "docs/se/verdicts/B-DEMO-1.json", json.dumps(record))
+
+
+CASES += [
+    ("check_verdicts.py", _verdicts),
+    ("check_verdicts.py", _verdicts_symlink),
 ]
 
 

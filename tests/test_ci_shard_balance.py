@@ -168,6 +168,16 @@ def test_shard_zero_receives_ordinary_files_with_committed_table():
     assert shard_zero_files, "shard 0 received no ordinary test files"
 
 
+def test_a_job_without_the_connector_step_gives_shard_zero_its_share(monkeypatch):
+    """The 3-shard browser run has no connector step, so no head start applies."""
+    monkeypatch.delenv("CI_SHARD_0_CONNECTOR_STEP", raising=False)
+    table = _table()
+    counts = {path: entry["tests"] for path, entry in table["files"].items()}
+    small = dict(list(counts.items())[:40])
+    assignment, _loads = sharding.plan(small, 3, table)
+    assert any(shard == 0 for shard in assignment.values())
+
+
 def test_the_committed_table_is_well_formed():
     table = _table()
     assert table["default_seconds_per_test"] > 0

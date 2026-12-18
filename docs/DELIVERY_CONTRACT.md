@@ -42,6 +42,18 @@ a trailer proves it worked once, a test proves it keeps working.
 Exempt, because they change nothing a user can observe: `docs/`, `tests/`,
 `scripts/`, `migrations/`, and `.md`/`.json`/`.css` files.
 
+The same commits also name the requirement they serve, so the trace in
+`docs/se/requirements.json` reaches the change:
+
+```
+Requirement: ENT-REQ-001
+Requirement: none dependency bump with no stated need
+```
+
+Every id must exist in the register, and `none` needs a reason. This applies
+forward only; it is checked on HEAD and on `--range`, and history is not
+rewritten.
+
 ## Rule 2 — a gate carries its proof
 
 `TESTING_STANDARD.md` rule 7 has always required that a new gate be proven
@@ -76,7 +88,7 @@ verify.py` now registers **54**, and `docs-drift` re-derives each role's count
 from those gates' actual `tags=[...]` rather than trusting this prose.
 
 The four `ai-*` checkers, `evidence-contract`, and `role-gate-coverage` are
-registered and execute in the normal verifier. Seven declared roles still
+registered and execute in the normal verifier. Six declared roles still
 resolve to no gate and remain visible ratcheted debt; a zero in the table is
 not represented as qualification evidence.
 
@@ -91,14 +103,14 @@ not represented as qualification evidence.
 | AI / ML architect | `ai` | 4 |
 | product architect | `product`, `journey` | 0 |
 | business architect | `business` | 0 |
-| service designer | `handoff` | 0 |
-| data / evidence analyst | `evidence` | 2 |
+| service designer | `handoff` | 2 |
+| data / evidence analyst | `evidence` | 5 |
 | integration architect | `integration` | 0 |
 | UI / interaction architect | `rendered` | 0 |
 | information architect | `wayfinding` | 0 |
 | content designer | `content` | 0 |
 
-Seven of fifteen roles still read zero. Closing them requires applying a
+Six of fifteen roles still read zero. Closing them requires applying a
 missing tag to a gate that already covers the role's real concern, building
 the missing machinery, or recording a reviewable `role-gate-ok: <reason>`
 exception. The running `role-gate-coverage` ratchet prevents that debt from

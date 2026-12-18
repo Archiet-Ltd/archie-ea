@@ -23,6 +23,16 @@ what it returned. "I checked it" is not evidence; a command and its output is.
 Docs, comments, templates-only styling and test-only commits are exempt: they
 change no behaviour to measure.
 
+RULE 1b -- a requirement for a behavioural change.
+The same commits must also say which requirement they serve, so the forward
+trace in docs/se/requirements.json reaches the commit that changed the code:
+
+    Requirement: ENT-REQ-001
+    Requirement: none dependency bump with no stated need
+
+Every id must be in docs/se/requirements.json. `none` needs a reason. Forward
+only (HEAD, or --range): history without the trailer is not rewritten.
+
 RULE 2 -- provenance for a gate.
 TESTING_STANDARD.md rule 7 already requires that every gate be proven against
 known-bad input -- "reintroduce the defect, watch the gate go red, restore,
@@ -49,6 +59,7 @@ Proven-against line -- both observed red, then green once supplied.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -57,6 +68,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 EVIDENCE = re.compile(r"^\s*Evidence:\s*\S", re.M)
+REQUIREMENT = re.compile(r"^\s*Requirement:\s*(\S.*)$", re.M)
 PROVEN = re.compile(r"^\s*Proven-against:\s*\S", re.M)
 
 # Changing one of these changes what the product DOES, so it needs a measurement.
@@ -71,6 +83,18 @@ EXEMPT_SUFFIXES = (".md", ".txt", ".json", ".css", ".cfg", ".toml", ".ini")
 def _git(*args: str) -> str:
     proc = subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True)
     return proc.stdout if proc.returncode == 0 else ""
+
+
+class RangeError(Exception):
+    """An explicit range git could not resolve; judging nothing would read as a pass."""
+
+
+def _range_commits(rev_range: str) -> list[str]:
+    proc = subprocess.run(["git", "-C", ROOT, "rev-list", *rev_range.split()],
+                          capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RangeError("range %r did not resolve: %s" % (rev_range, proc.stderr.strip()))
+    return proc.stdout.split()
 
 
 def _behavioural(paths: list[str]) -> list[str]:
@@ -99,7 +123,13 @@ def check_evidence(staged: bool, rev_range: str | None) -> list[str]:
             )
         return problems
 
-    commits = (_git("rev-list", rev_range) if rev_range else _git("rev-list", "-1", "HEAD")).split()
+    if rev_range:
+        try:
+            commits = _range_commits(rev_range)
+        except RangeError as exc:
+            return [str(exc)]
+    else:
+        commits = _git("rev-list", "-1", "HEAD").split()
     for sha in commits:
         files = _git("show", "--pretty=", "--name-only", sha).splitlines()
         behavioural = _behavioural(files)
@@ -115,6 +145,97 @@ def check_evidence(staged: bool, rev_range: str | None) -> list[str]:
             "change and no 'Evidence:' trailer (e.g. %s)"
             % (sha[:8], len(behavioural), behavioural[0])
         )
+    return problems
+
+
+def requirement_problem(message: str, known_ids: set[str]) -> str | None:
+    """Why this commit message traces to no requirement, or None when it does.
+
+    Accepts `Requirement: ENT-REQ-nnn[, ENT-REQ-nnn]` where every id is in the
+    register, or `Requirement: none <reason>` -- a deliberate, reasoned statement
+    that no requirement is served (maintenance, a defect with no stated need).
+    """
+    lines = [m.group(1).strip() for m in REQUIREMENT.finditer(message)]
+    if not lines:
+        return "no 'Requirement:' trailer"
+    for value in lines:
+        none = re.match(r"^none(?:\s+(.*))?$", value, re.I | re.S)
+        if none:
+            if len((none.group(1) or "").strip()) >= 8:
+                continue
+            return "'Requirement: none' needs a reason of a few words"
+        ids = [part.strip() for part in value.split(",")]
+        unknown = [i for i in ids if i not in known_ids]
+        if unknown:
+            return ("Requirement trailer names %s, which is not in docs/se/requirements.json"
+                    % ", ".join(unknown))
+    return None
+
+
+def _requirement_ids() -> set[str]:
+    try:
+        with open(os.path.join(ROOT, "docs", "se", "requirements.json"), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return set()
+    return {r.get("id") for r in data.get("requirements", []) if isinstance(r, dict)}
+
+
+def _requirement_commits(rev_range: str | None) -> list[str]:
+    """The commits the requirement rule judges.
+
+    An explicit range wins, then REQUIREMENT_RANGE (set by CI to a pull
+    request's own commits: its head, less its base branch and less main, so a
+    stacked pull request is judged on neither). Otherwise it is everything on
+    this checkout not yet on
+    origin/main; on main itself, or with no remote, it is HEAD alone. A merge
+    commit is judged only for what its author resolved by hand (see
+    _changed_files); a file git merged automatically is not theirs to answer for,
+    and the commits a merge brings in are judged as themselves. Parents of a
+    merge are never guessed at.
+    """
+    rev_range = rev_range or os.environ.get("REQUIREMENT_RANGE") or None
+    if rev_range:
+        return _range_commits(rev_range)
+    ahead = _git("rev-list", "origin/main..HEAD").split()
+    if ahead:
+        return ahead
+    head = _git("rev-list", "--parents", "-n", "1", "HEAD").split()
+    return head[:1] if len(head) == 2 else []
+
+
+def _changed_files(sha: str) -> list[str]:
+    """Files the author of this commit changed; for a merge, only hand-resolved ones."""
+    if len(_git("rev-list", "--parents", "-n", "1", sha).split()) > 2:
+        return _git("show", "--remerge-diff", "--pretty=", "--name-only", sha).splitlines()
+    return _git("show", "--pretty=", "--name-only", sha).splitlines()
+
+
+def check_requirement(rev_range: str | None) -> list[str]:
+    """Every commit that changes behaviour under app/ says which requirement it serves.
+
+    Forward only: only the commits of the change under review are judged, so
+    history without the trailer is not rewritten. Not checked at pre-commit
+    time, when there is no message yet.
+    """
+    problems = []
+    known = _requirement_ids()
+    try:
+        commits = _requirement_commits(rev_range)
+    except RangeError as exc:
+        return [str(exc)]
+    for sha in commits:
+        files = _changed_files(sha)
+        behavioural = _behavioural(files)
+        if not behavioural:
+            continue
+        why = requirement_problem(_git("show", "-s", "--format=%B", sha), known)
+        if why:
+            problems.append(
+                "%s: [requirement] changes %d behavioural file(s) under app/ (e.g. %s) -- %s; "
+                "add 'Requirement: ENT-REQ-nnn' or 'Requirement: none <reason>'"
+                % (sha[:8], len(behavioural), behavioural[0], why)
+            )
     return problems
 
 
@@ -151,13 +272,16 @@ def main() -> int:
     parser.add_argument("--count", action="store_true")
     parser.add_argument("--staged", action="store_true")
     parser.add_argument("--range", dest="rev_range", default=None)
-    parser.add_argument("--rule", choices=["evidence", "provenance"], action="append")
+    parser.add_argument("--rule", choices=["evidence", "requirement", "provenance"], action="append")
+
     args = parser.parse_args()
 
-    rules = args.rule or ["evidence", "provenance"]
+    rules = args.rule or ["evidence", "requirement", "provenance"]
     problems = []
     if "evidence" in rules:
         problems += check_evidence(args.staged, args.rev_range)
+    if "requirement" in rules and not args.staged:
+        problems += check_requirement(args.rev_range)
     if "provenance" in rules:
         problems += check_provenance()
 

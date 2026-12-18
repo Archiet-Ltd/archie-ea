@@ -1,0 +1,31 @@
+{
+  "roles": [
+    "business-analyst",
+    "product-manager",
+    "solution-architect",
+    "data-architect",
+    "integration-architect",
+    "security-architect",
+    "tech-lead",
+    "builder",
+    "refuter",
+    "qa-lead",
+    "devops-engineer",
+    "release-manager",
+    "technical-writer",
+    "ai-feasibility-analyst",
+    "ai-product-strategist",
+    "ai-solution-architect",
+    "conversational-ux-designer",
+    "llm-architect",
+    "ml-engineer",
+    "nlp-engineer",
+    "ai-integration-engineer",
+    "ai-ml-evaluation-lead",
+    "prompt-security-tester",
+    "ai-ethics-governance-lead",
+    "model-release-manager",
+    "mlops-engineer",
+    "ml-architect"
+  ]
+}

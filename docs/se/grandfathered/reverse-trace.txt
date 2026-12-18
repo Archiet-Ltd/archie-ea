@@ -1,0 +1,261 @@
+scripts/verify.py: [reverse-trace-gate] gate 'ai-evidence-rules' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'ai-untrusted-content' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'asset-urls' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'background-mechanisms' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'boot-health' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'breadcrumb-coverage' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'broken-surfaces' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'compile' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'composer-url-params' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'console-reporting' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'crosswalk-writer-gated' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'css-build' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'dependency-cves' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'deployed-deps' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'design-tokens' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'design-tokens-extended' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'docs-drift' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'duplicate-breadcrumb' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'dynamic-link-prefixes' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'error-signalling' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'fetch-guards' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'high-findings' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'interface-contract-unimplemented' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'interface-contract-unlisted' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'is-admin-called' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'js-build' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'js-syntax' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'lint-core' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'llm-boundary' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'macro-import-context' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'nav-coverage' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'nav-verified' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'null-filters' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'public-repo-hygiene' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'qa-register' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'raw-fetch-sites' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'raw-html-escaping' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'raw-repr-in-template' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'raw-sql-tenancy-writes' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'redefinitions' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'request-field-writes' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'reuse-register' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'role-gate-coverage' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'shell-conformance' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'sidebar-links' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'silent-data' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'smoke-coverage-on-change' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'sri' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'stale-models' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'template-references' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'template-syntax' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'tests' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'ui-contract' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'undefined-exports' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'undefined-names' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'unfenced-tables' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'unregistered-checks' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'unrendered-model-fields' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'untenanted-reads' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'untyped-property-writes' protects no requirement -- cite it from the requirement it enforces
+scripts/verify.py: [reverse-trace-gate] gate 'vendor-integrity' protects no requirement -- cite it from the requirement it enforces
+tests/smoke/test_account_change_password_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_account_mail_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_adm_kanban_toolbar_no_duplicates.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_admin_connectors_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_admin_user_role_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_adversarial_probes.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ai_chat_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ai_protocol_journeys.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ai_system_owner_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_answers_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_app_shell_overlays.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_application_import_history_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_application_technology_links_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_approval_impact_preview_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_arb_export_escaping.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_arb_status_chart_renders.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_arb_submission_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_archimate_picker_limits.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_architect_export_brief_escaping.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_architecture_download.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_architecture_journey_home_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_architecture_journey_screenshots.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ask_accountability_lens.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ask_card_no_undefined.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ask_chips_follow_selection.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ask_chips_isolation.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ask_compliance_lens.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ask_data_lens.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ask_portfolio_lens.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ask_programme_lens.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ask_risk_lens.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ask_strategy_lens.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_assistant_refusal_transport.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_audit_log_export_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_batch_import_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_billing_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_blueprint_composition_controls.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_blueprint_governance_controls.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_blueprint_header_responsive.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_brand_home_navigation.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_brand_logo_favicon.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_brand_rename_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_breadcrumb_navigation.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_business_case_ai_prefill_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_business_case_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_business_model_canvas_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_canvas_no_overflow.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_canvas_pages_screenshots.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_capability_heatmap_honesty_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_capability_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_capability_map_csp_and_button_names.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_chief_architect_workbench_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_codegen_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_composer_bulk_accept_rate_limit.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_composer_create_export_inspect_compare.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_composer_custom_properties.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_composer_focus_mode.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_composer_link_mismatches.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_composer_opens_layered_viewpoint.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_composer_quick_add_placement.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_composer_renderer_engine.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_composer_sequence_view.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_composer_xml_export_reachable.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_connect_github_to_cited_answer_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_connected_assistants.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_connector_dashboard_honesty.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_console_hygiene.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_cost_preview_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_cost_visibility_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_dashboard_health_agreement.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_dashboard_layer_tab_opens_scoped_composer.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_dashboard_pipeline_unknown.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_dashboard_platform_admin_workspace.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_data_entity_lifecycle.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_data_subject_request_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_decisions_and_why_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_demand_triage_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_diagram_view_search_scope.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_diagrams_library_and_repo_delete.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_duplicate_detection_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ea_workflow_start_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_element_kind_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_error_aggregation.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_first_run_path_legibility.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_framework_catalog_http.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_framework_config_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_full_pass_empty_state_fixes.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_gap_analysis_link_lands_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_gap_discovery_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_gap_work_package_roadmap_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_governance_score_badge_color.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_header_search_and_theme.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_hybrid_mapping_no_fabricated_zero.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_impact_analysis_picker.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_impact_pagination_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_initiative_goal_link_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_intelligence_us1_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_interaction_reality.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_agent_registry_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_application_inventory_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_arb_decision_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_cache_freshness_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_composer_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_contract_register_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_crud_matrix_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_cto_scorecard_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_data_stewardship_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_derived_relationships_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_formula_register_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_governance_gates_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_licence_register_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_refused_tool_calls_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_stakeholder_map_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_tech_radar_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_value_stream_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_launch_work_package_blocked_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_legal_pages_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_lens_pages_http.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_login_page_offers_no_saml_link.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_manual_application_import.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_mapping_dialog_search_icon.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_mcp_consent.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_model_health_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_model_traceability_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_model_viewer_navigation.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_module_directory_outcomes.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_multi_org_account_switching_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_my_applications_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_my_applications_org_admin_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_no_error_banners.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_oef_import_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_oef_import_restore_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_onboarding_checklist_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_owner_picker_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_page_guide_history_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_plain_errors_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_portfolio_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_portfolio_pdf_export_escaping.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_power_platform_integration_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_pricing_page.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_priority_action_list_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_procurement_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_product_roadmap_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_programme_wizard_ai_prefill_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_property_panel_typed_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_provenance_drawer_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_public_marketing_pages.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_public_site_craft.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_radar_persistence.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ranked_risks_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_remember_cookie_session_rejection.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_rendered_legibility.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_risk_register_touches_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_roadmap_crud_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_ropa_generation.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_sap_stage1_enablement.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_service_status_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_solution_blueprint_controls.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_solutions_list_hidden_disclosure.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_stakeholders_map_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_startup_cto_first_answer_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_task_completion.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_transformation_room_journeys.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_typed_arb_governance_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_uncovered_modules_boot.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_value_streams_at_risk_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_vendor_dialog_controls.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_vendor_full_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_vendor_table_sticky_columns.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/smoke/test_work_package_pages_reachable_journey.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_ai_chat_opens_at_greeting.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_arb_member.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_architecture_dashboard_labels.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_architecture_journey_stage_feedback.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_business_architect.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_capability_search.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_close_and_decide.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_cto.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_data_architect_stewardship.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_enterprise_architect.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_gap_link_plateau.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_gap_to_work_package.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_impact_analysis_breadcrumb.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_new_solution_button.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_org_admin_users_count.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_persona_crud.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_persona_modules.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_persona_sections.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_platform_admin.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_portfolio_manager.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_procurement.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_risk_register.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_security_and_data_architect.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_sidebar_search_link_level.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_sidebar_search_rendered.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_sidebar_visible_area.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_solution_architect.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_solution_blueprint_tool.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_journey_vendor_catalogue_layout.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
+tests/journeys/test_login_registers_a_session.py: [reverse-trace-journey] demonstrates no requirement -- cite it from the requirement it demonstrates
