@@ -83,8 +83,11 @@ def history_records(providerless_guide_configuration, app, seeded):
                 ChatMessageEmbedding.chat_session_id.in_(sessions)).count() == 0, (
                     'Refusing to seed into or clear an existing guide conversation')
             for index, (user_id, page_key, scope_key, role, text) in enumerate(definitions):
+                # Name the tenant: the column default only resolves an
+                # organisation while the database holds exactly one, and the
+                # shared smoke database accumulates one per earlier session.
                 row = ChatMessageEmbedding(
-                    user_id=user_id, chat_session_id=f'guide_user_{user_id}_{page_key}_{scope_key}',
+                    organization_id=seeded['ids']['org'], user_id=user_id, chat_session_id=f'guide_user_{user_id}_{page_key}_{scope_key}',
                     message_role=role, message_text=text, domain='guide',
                     created_at=datetime(2026, 1, 1) + timedelta(seconds=index),
                     metadata_json={'guide_mode': True, 'page_key': page_key, 'scope_key': scope_key})
