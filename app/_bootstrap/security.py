@@ -50,6 +50,17 @@ class CspNonceExtension(Extension):
 # Such URLs change whenever the bytes change, so they are safe to cache forever.
 _FINGERPRINTED_RE = re.compile(r"\.[0-9a-f]{8,}\.[^./]+$")
 
+# Reuse window for the hash-pinned libraries under /static/vendor/. They are
+# referenced by un-versioned URLs with an integrity="sha384-..." attribute, and a
+# script revalidated with If-None-Match/If-Modified-Since (the 304 that
+# `max-age=0, must-revalidate` produces on every navigation) is reported by
+# WebKit as "Failed integrity metadata check. Content length: (no content)" on a
+# console that the WebKit journeys assert is clean. Letting the browser reuse the
+# file for an hour removes the conditional request. nginx already serves the same
+# directory for 30 days (nginx.conf, location /static/), so this is the shorter
+# of the two lifetimes.
+_VENDOR_REUSE_SECONDS = 3600
+
 
 def init_security(app):
     """Register security headers and guardrails."""
@@ -296,6 +307,10 @@ def init_security(app):
                 if request_versioned or _FINGERPRINTED_RE.search(request_path):
                     response.headers["Cache-Control"] = (
                         "public, max-age=31536000, immutable"
+                    )
+                elif request_path.startswith("/static/vendor/"):
+                    response.headers["Cache-Control"] = (
+                        f"public, max-age={_VENDOR_REUSE_SECONDS}"
                     )
                 else:
                     # ETag / Last-Modified are already set, so revalidation is cheap
