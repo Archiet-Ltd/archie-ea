@@ -1073,3 +1073,246 @@ Order follows the first-parent history of `ui/shadcn-rebuild` from `origin/main`
 | 298 | 562 | 433 | fix/element-list-search-title | ok |
 
 Caveats: 91 build-line merges come from branches whose ref no longer exists, so they are labelled by merge subject. Line counts are git's added plus deleted lines; a step's net diff can be smaller than the sum of its commits. A cherry-picked split of a step is not guaranteed to build or pass CI at each intermediate commit; each pull request needs its own test run.
+
+### Table 4: the 69 steps that cannot be split under 800 lines
+
+A step is one first-parent commit of the history `355a5c6c5..8c95ef14` (the numbering of Table 1 and Table 3). It cannot be split under 800 lines when one single non-merge commit in it changes more than 800 lines, excluding generated files. The table lists that commit. **Lines** is git added plus deleted lines (`git diff <commit>^1 <commit> --numstat`, generated files excluded). **Concern** is the commit subject, read from `git log`. Hashes are the first 9 characters; full hashes are in the evidence section.
+
+| Step | PR # (Table 3) | Commit | Lines | Files | Concern |
+|---|---|---|---|---|---|
+| 4 | 4 | `1d6dd6fea` | 2,064 | 1 | Component substrate: four shadcn macros, Tier 1 token replacements, element detail plain labels, owner and provenance |
+| 5 | 5 | `4934f8940` | 920 | 7 | Add SAFe Portfolio Kanban board (SAFE-3A) |
+| 9 | 8 | `ec18e035b` | 931 | 13 | The twelve startup-path pages have a redesign spec with today's screen beside its reference |
+| 10 | 9 | `271053327` | 1,746 | 28 | The twin map address opens the ArchiMate Composer on the same element |
+| 14 | 13 | `9862988bf` | 1,832 | 10 | Rebuild the applications list from component macros |
+| 22 | 15 | `f9716efb7` | 2,462 | 27 | T-site-05: build the navbar and footer from one registry, as decided |
+| 36 | 23 | `fdf23bd2f` | 1,720 | 8 | The AI chat screen is rebuilt from the component macros in the form of the gallery chat block, and asking in it is proven by journeys |
+| 38 | 25 | `a90e5a3a2` | 979 | 4 | Every page's row names the persona it serves and the components it may compose |
+| 49 | 28 | `ca7cb36ba` | 940 | 3 | The design tracker filters pages by tier and confidence, shows each page's type and why, and lists the tier checks |
+| 54 | 31 | `0de91bf53` | 1,763 | 5 | ADM board rebuilt as the TOGAF cycle: phase lanes, status groups, deliverable chips |
+| 57 | 33 | `569f38808` | 1,550 | 11 | Every remaining journey drives the chat, and a test fails if any test drives the retired Ask address |
+| 58 | 34 | `2eed5a404` | 905 | 6 | The solution's risk heat map is the right way up and plots every risk |
+| 86 | 42 | `d3c1b118a` | 2,318 | 19 | The ArchiMate Composer shows the editor shell on the existing engine |
+| 88 | 44 | `cad36b946` | 3,935 | 33 | Navigation v3: one sidebar for every role, read from one registry |
+| 91 | 46 | `8041a1783` | 1,438 | 5 | The Changes and Model as of pages are built from the recorded changes |
+| 96 | 49 | `cef5fc07a` | 9,665 | 25 | Vendor the flask-basecoat card, badge, button, item, table, select and chart components |
+| 97 | 50 | `66c0bcb39` | 1,549 | 22 | The company's public footprint is read from twelve public sources and stored once with its source, link and date |
+| 100 | 52 | `64744d746` | 1,730 | 5 | Migrate 5 enterprise templates to shadcn components |
+| 102 | 54 | `237d2aee4` | 1,467 | 9 | A data domain opens as an entity relationship diagram that the data architect can edit |
+| 119 | 60 | `8be0421a4` | 1,164 | 13 | Open Vendors on the vendors the organisation already names |
+| 121 | 62 | `3fa734728` | 801 | 5 | Batch import and application edit: controls keep their sizes and icon insets; the review page reads the element fields the API sends, so names, layers and confidence show |
+| 142 | 74 | `3727014cd` | 1,031 | 8 | Alerts: five rules reach the owners concerned in the bell |
+| 143 | 75 | `35bd0c0e1` | 1,555 | 19 | Work in progress on cited genome slices in the chat and MCP, kept as left on 25 Oct |
+| 151 | 78 | `5cd62d3ac` | 3,906 | 5 | Vendor catalogue: reviewed content for 28 products, tests for the review rule, isolation and the CTO journey |
+| 159 | 81 | `c773e4f8d` | 959 | 7 | Vendors found on the website, in the domain records and in what a person says, proposed in the approvals inbox |
+| 168 | 84 | `649185a99` | 7,495 | 99 | Work in progress from the shadcn-standard session: the vendored library components, the data table with pagination, the sidebar pages, the model fallback chains |
+| 178 | 88 | `1662d1aba` | 967 | 7 | Vendor discovery resolves value streams and says why a search is empty |
+| 186 | 93 | `4a1c21ad0` | 1,059 | 11 | Connect GitHub in one click, through the Entelim GitHub App |
+| 195 | 98 | `69600a74a` | 1,137 | 10 | Fence the architecture review board to its organisation and require approvers for decisions |
+| 197 | 100 | `a79dc6479` | 852 | 7 | Sign-up choices load starter capabilities and remove them again from Settings, one audited step per element |
+| 212 | 107 | `561589817` | 864 | 11 | A RACI cell refuses another organisation capability |
+| 213 | 108 | `6151be7c6` | 6,033 | 107 | Wave 1 release candidate: trusted first answers, one impact page, plain error and empty states, sample company fixes |
+| 220 | 112 | `50ed51a35` | 829 | 6 | Retire five solution templates nothing renders, so the Replace-component page count falls to 383 |
+| 227 | 116 | `732f6fc94` | 871 | 15 | People choose canvases and frameworks at sign-up and each choice is loaded into their model |
+| 238 | 120 | `2a1cc14eb` | 1,338 | 16 | A risk shows its likely yearly loss and range, worked out by the Open FAIR method |
+| 241 | 122 | `0d5bc1605` | 1,356 | 17 | The value proposition canvas holds five entries per box with every Add button in view, long names are kept whole up to 500 characters, and renaming works on both canvases |
+| 244 | 124 | `36404c1b2` | 932 | 32 | The risk register ranks risks by exposure and resolves them in place, with error pages rendering the same in any test order |
+| 246 | 126 | `e773415f1` | 12,384 | 162 | Wave 1 is a release a person can switch on: every route has its wave, closed features answer with their early-access page, and the early-access hub uses the library badge |
+| 250 | 128 | `2b5510e46` | 3,672 | 26 | Business processes open in wave 1: the process list, record, diagram and flow pages are on the wave map, with a breadcrumb and List and Diagram links |
+| 252 | 130 | `559a9021c` | 2,758 | 49 | An administrator signing in through single sign-on always gets the two-factor step, and connector saves reach their own checks instead of the set-up page |
+| 255 | 132 | `7d1ce2c5a` | 2,454 | 15 | One compliance answer: every compliance screen reads the same controls through one writer |
+| 256 | 133 | `21bb1463c` | 3,889 | 32 | Decision tables: an organisation records its decision rules and sees which elements each rule decides |
+| 257 | 134 | `24feacc91` | 2,153 | 26 | A new organisation starts with a working example, and each first step shows how it is done |
+| 259 | 136 | `6e663c61f` | 4,048 | 46 | Requests and sign-ups are rate limited per address, and an administrator can deny an address |
+| 264 | 138 | `953eae68b` | 1,865 | 20 | Every risk names the elements, applications and programmes it touches, with its evidence beneath |
+| 271 | 141 | `ac991abd8` | 2,594 | 39 | The full compliance catalogue links requirements to applications through the one compliance writer |
+| 273 | 143 | `3040435af` | 1,170 | 21 | An import becomes an application on every screen once its owner is named, and a work package action opens the package |
+| 294 | 150 | `c71ac96a9` | 1,501 | 28 | Every result says where it came from, and a filtered list says what it is filtered by |
+| 296 | 152 | `daa4deb46` | 2,347 | 28 | Sign-up refuses scripts, and an account waits for its confirmation before it has a workspace |
+| 300 | 154 | `f13bba221` | 2,786 | 41 | The capability roadmap's gaps are one register, a backlog requirement made from another record names it, and a viewer is told what their role may not change |
+| 304 | 156 | `e0eb5330c` | 2,393 | 30 | Investment figures are never invented: missing estimates read in words, and a scenario with no linked risk is not ranked as risk-free |
+| 308 | 158 | `3703fc8b2` | 2,047 | 121 | No score, percentage or money figure falls back to an invented zero, and a ratchet keeps it so |
+| 314 | 160 | `6e7005f18` | 1,013 | 12 | A connector that has never synced says so and links to where its sync runs |
+| 351 | 175 | `28015b870` | 897 | 15 | Every call on the platform's key passes the ceiling and is written to the ledger once |
+| 352 | 176 | `9d4bc871c` | 846 | 11 | A cost recorded on a technology is shared across the applications it serves |
+| 355 | 178 | `66b5898d2` | 2,894 | 8 | Value stream stages show how long they really take, measured from Jira |
+| 373 | 190 | `f52260ae4` | 900 | 11 | A signed-in person can try a change on a copy of the model at /simulations |
+| 386 | 199 | `ea4d247ef` | 1,673 | 28 | Remove vendored CKEditor 4.5.4 and unused render_inline_editor macro; fix package.json license to AGPL-3.0-only |
+| 388 | 201 | `463b93802` | 1,056 | 8 | The impact graph page gains a whole-model mode: every element of the organisation drawn as one force graph |
+| 390 | 203 | `f2cc0cd92` | 1,528 | 25 | The application model refuses any status that is not on the one list, every writer says so with the same sentence, and a file import refuses one row instead of the whole file |
+| 398 | 209 | `a4cf5a389` | 2,155 | 19 | A change the assistant is asked for is checked, reviewed by another model and applied or declined in the same turn |
+| 424 | 224 | `f695a59cc` | 2,032 | 17 | The application Overview edit is modelled in SysML v2, with checks that report a second save route, three lists of statuses, an unproven requirement and a Save wired to the wrong route, and a check that refuses two briefs changing the same element |
+| 439 | 233 | `02ca692a2` | 1,087 | 6 | The served roadmap summary and dependency graph count a completed gap as closed and a gap with no status as open, from the register's own query, and the unserved copy of the roadmap builder is removed (the workflow engine now uses the served one) |
+| 440 | 234 | `99920c2c5` | 905 | 17 | Every chat request ends by its budget on every provider path, and Retry reads each change's real state from the approval record |
+| 446 | 236 | `4551fa16e` | 871 | 50 | Remove duplicate block breadcrumbs from pages that get a shell-rendered trail |
+| 456 | 244 | `9e4ed67ad` | 30,089 | 4 | Match an email address to a university or college from a shipped list |
+| 457 | 245 | `406c49f51` | 1,047 | 17 | A person who may not change the model is refused every write route, inside or outside the API, and the assistant asks the same rule |
+| 465 | 252 | `2c097168d` | 1,442 | 12 | Remove the old Azure and Okta platform sign-in routes so one platform sign-in client remains |
+| 497 | 271 | `bddfdc9cb` | 1,082 | 30 | Support recorded on an element page, an application page or in the chat shows everywhere it is read |
+
+Total: 69 steps. Each lands as one pull request over 800 lines, because splitting the commit by file would separate code from its tests.
+
+## Evidence
+
+Commands were run from the repository root in a full clone of `Archiet-Ltd/archie-ea`. Output lines are copied as printed.
+
+Merge base of main and the build (355a5c6c5 expected):
+
+```
+$ git merge-base origin/main 8c95ef1411903b18f1ba73dadc96505ae311a762
+355a5c6c5b0ecca296caf4b75038a8a1dca9a6fe
+```
+
+Commits on the build and not on main (4037 expected):
+
+```
+$ git rev-list --count 355a5c6c5..8c95ef1411903b18f1ba73dadc96505ae311a762
+4037
+```
+
+Of those, non-merge commits:
+
+```
+$ git rev-list --no-merges --count 355a5c6c5..8c95ef1411903b18f1ba73dadc96505ae311a762
+2831
+```
+
+Of those, first-parent steps (562 expected):
+
+```
+$ git rev-list --first-parent --count 355a5c6c5..8c95ef1411903b18f1ba73dadc96505ae311a762
+562
+```
+
+Landing pull requests in Table 3, and how many are marked CANNOT SPLIT (298 and 69 expected):
+
+```
+$ awk '/^### Table 3/{t=1} /^### Table 4/{t=0} t&&/^\| [0-9]+ \| /{n++} t&&/CANNOT SPLIT under 800\*\*:/{c++} END{print n, c}' docs/production-build-8c95ef14-gap.md
+298 69
+```
+
+Example: numstat of one unsplittable commit (Table 4 step 5):
+
+```
+$ git log -1 --numstat --format="%h %s" 4934f8940 -- . ":(exclude)app/static/manifest.json" ":(exclude)docs/design-map.json" ":(exclude)docs/component-inventory.json"
+4934f8940 Add SAFe Portfolio Kanban board (SAFE-3A)
+
+25	1	app/_bootstrap/blueprints.py
+11	0	app/modules/safe_portfolio/__init__.py
+219	0	app/modules/safe_portfolio/routes.py
+6	0	app/services/profiles/safe.py
+216	0	app/templates/safe_portfolio/kanban.html
+165	0	tests/smoke/test_portfolio_kanban_journey.py
+277	0	tests/test_safe_portfolio_api.py
+```
+
+The 69 steps were recomputed from git, independently of Table 3. For each of the 562 first-parent steps the script lists the non-merge commits of the step (`<first parent>..<step>`, or the step itself when it is not a merge), takes `git diff --numstat <commit>^1 <commit>` with the generated files removed, and keeps steps where the largest commit is over 800 lines. All 69 hashes, line counts and step numbers equal the rows marked CANNOT SPLIT in Table 3.
+
+```python
+import subprocess,sys,re
+G=['app/static/css/tailwind-output.css','app/static/manifest.json','docs/component-inventory.json','docs/design-map.json']
+def gen(p): return p in G or re.fullmatch(r'app/static/css/tailwind-output\.[^/]+\.css',p) is not None
+def run(*a): return subprocess.run(a,capture_output=True,text=True,check=True,cwd='.').stdout
+def ns(args):
+    t=0;n=0
+    for l in run('git','diff','--numstat',*args).splitlines():
+        a,d,p=l.split('\t',2)
+        if gen(p) or a=='-': continue
+        t+=int(a)+int(d);n+=1
+    return t,n
+base='355a5c6c5b0ecca296caf4b75038a8a1dca9a6fe';tip='8c95ef1411903b18f1ba73dadc96505ae311a762'
+steps=run('git','rev-list','--first-parent','--reverse',f'{base}..{tip}').split()
+res=[]
+for i,s in enumerate(steps,1):
+    ps=run('git','rev-list','--parents','-n1',s).split()[1:]
+    cands=[s] if len(ps)==1 else run('git','rev-list','--no-merges',f'{ps[0]}..{s}').split()
+    best=(0,None,0)
+    for c in cands:
+        if not run('git','rev-list','--parents','-n1',c).split()[1:]: continue
+        l,n=ns([f'{c}^1',c])
+        if l>best[0]: best=(l,c,n)
+    if best[0]>800:
+        res.append((i,best[1],best[0],best[2],run('git','log','-1','--format=%s',best[1]).strip()))
+for r in res: print('\t'.join(map(str,r)))
+print('steps',len(steps),'unsplittable',len(res))
+```
+
+Output, last line:
+
+```
+steps 562 unsplittable 69
+```
+
+Output, the 69 lines before it (step, full hash, lines, files, subject):
+
+```
+4	1d6dd6fea93e3b93b2835abce9beccaac2b6601c	2064	1	Component substrate: four shadcn macros, Tier 1 token replacements, element detail plain labels, owner and provenance
+5	4934f8940ae305c095ca3acafac220108c87f609	920	7	Add SAFe Portfolio Kanban board (SAFE-3A)
+9	ec18e035be853417d34eb5d7248339325f356414	931	13	The twelve startup-path pages have a redesign spec with today's screen beside its reference
+10	271053327ad0b8079272255ccc359b71c3e0c05c	1746	28	The twin map address opens the ArchiMate Composer on the same element
+14	9862988bf8a450b1c7be3c22c17e165026196301	1832	10	Rebuild the applications list from component macros
+22	f9716efb75f5ebd541265d1c258947272bfba194	2462	27	T-site-05: build the navbar and footer from one registry, as decided
+36	fdf23bd2f8e40199aeb7645952da91d28ed2e99c	1720	8	The AI chat screen is rebuilt from the component macros in the form of the gallery chat block, and asking in it is proven by journeys
+38	a90e5a3a21436c8c905853f6d6da4286b3379690	979	4	Every page's row names the persona it serves and the components it may compose
+49	ca7cb36ba1a34f8c62a6673151005bb1d8dcace7	940	3	The design tracker filters pages by tier and confidence, shows each page's type and why, and lists the tier checks
+54	0de91bf53a87298b913cbae8c6fd1b7621208d69	1763	5	ADM board rebuilt as the TOGAF cycle: phase lanes, status groups, deliverable chips
+57	569f38808b86539c789a8245bcdd6c0e351d6ec6	1550	11	Every remaining journey drives the chat, and a test fails if any test drives the retired Ask address
+58	2eed5a40406c061ab2f1c6efc053de054108ed67	905	6	The solution's risk heat map is the right way up and plots every risk
+86	d3c1b118a29904855ac084cf35b4a46a43954d7b	2318	19	The ArchiMate Composer shows the editor shell on the existing engine
+88	cad36b946e5bb9344bb2da535a5609f4f4fdb5d2	3935	33	Navigation v3: one sidebar for every role, read from one registry
+91	8041a17834e5d01230e5e19f5ff6ee45d8650971	1438	5	The Changes and Model as of pages are built from the recorded changes
+96	cef5fc07a9987564096fe86092019a560a3ba287	9665	25	Vendor the flask-basecoat card, badge, button, item, table, select and chart components
+97	66c0bcb39150eb5680985f2bb33fda494932bd05	1549	22	The company's public footprint is read from twelve public sources and stored once with its source, link and date
+100	64744d7466ce024406a5d38ada123017e9cd7a22	1730	5	Migrate 5 enterprise templates to shadcn components
+102	237d2aee4fe7500867a71708b222daec2f5abfd0	1467	9	A data domain opens as an entity relationship diagram that the data architect can edit
+119	8be0421a4fca19b1c69938ac2376215cc1ec6756	1164	13	Open Vendors on the vendors the organisation already names
+121	3fa734728d9c65f73843f6e0795e26c8967096ff	801	5	Batch import and application edit: controls keep their sizes and icon insets; the review page reads the element fields the API sends, so names, layers and confidence show
+142	3727014cd8d38086d53f150f2b00f54e18462ec2	1031	8	Alerts: five rules reach the owners concerned in the bell
+143	35bd0c0e11c9130b1f8858bd8fb78d5694f2bcbd	1555	19	Work in progress on cited genome slices in the chat and MCP, kept as left on 25 Oct
+151	5cd62d3acfd7e4a109c1abb5e8029168860f23a7	3906	5	Vendor catalogue: reviewed content for 28 products, tests for the review rule, isolation and the CTO journey
+159	c773e4f8dbda2d60a5b2298010f6f0f88081125d	959	7	Vendors found on the website, in the domain records and in what a person says, proposed in the approvals inbox
+168	649185a99ed0450839b07d69eeeeb972ed8869b0	7495	99	Work in progress from the shadcn-standard session: the vendored library components, the data table with pagination, the sidebar pages, the model fallback chains
+178	1662d1aba36d6dfa57f12cae216813a1a4f1d080	967	7	Vendor discovery resolves value streams and says why a search is empty
+186	4a1c21ad07c11f06a1246fabffc1cb5bd7ecb46f	1059	11	Connect GitHub in one click, through the Entelim GitHub App
+195	69600a74a1889e5ccfc1badd7208cc5a9e331b45	1137	10	Fence the architecture review board to its organisation and require approvers for decisions
+197	a79dc64791d9b7757dd3db6e6f2fbde40534ac6e	852	7	Sign-up choices load starter capabilities and remove them again from Settings, one audited step per element
+212	56158981701daba449169baa342e37e68c6f72d3	864	11	A RACI cell refuses another organisation capability
+213	6151be7c6bd832f22249d32d30dd6d6a8234587b	6033	107	Wave 1 release candidate: trusted first answers, one impact page, plain error and empty states, sample company fixes
+220	50ed51a35d76d0e3ecce5da1727959d59f038e64	829	6	Retire five solution templates nothing renders, so the Replace-component page count falls to 383
+227	732f6fc94f43dfd2ab6ac87133a8880d9279b7c1	871	15	People choose canvases and frameworks at sign-up and each choice is loaded into their model
+238	2a1cc14eb511699548b17bff1fb44312f15c0dfd	1338	16	A risk shows its likely yearly loss and range, worked out by the Open FAIR method
+241	0d5bc1605b42c7e69f0ccc19430433938d7f5236	1356	17	The value proposition canvas holds five entries per box with every Add button in view, long names are kept whole up to 500 characters, and renaming works on both canvases
+244	36404c1b24ba9ea79d041311ba8f5085e66f54be	932	32	The risk register ranks risks by exposure and resolves them in place, with error pages rendering the same in any test order
+246	e773415f174ebda62a56da86b342c9754cbd239f	12384	162	Wave 1 is a release a person can switch on: every route has its wave, closed features answer with their early-access page, and the early-access hub uses the library badge
+250	2b5510e4678c0d9ce195648f6ce0ba9b1385d198	3672	26	Business processes open in wave 1: the process list, record, diagram and flow pages are on the wave map, with a breadcrumb and List and Diagram links
+252	559a9021c44b564d6816b880004af33917b2e820	2758	49	An administrator signing in through single sign-on always gets the two-factor step, and connector saves reach their own checks instead of the set-up page
+255	7d1ce2c5a5dcf0e4c8f73e275a450dc40f5a0bc5	2454	15	One compliance answer: every compliance screen reads the same controls through one writer
+256	21bb1463c8f5447a1bb095f7f00e76667a082ae0	3889	32	Decision tables: an organisation records its decision rules and sees which elements each rule decides
+257	24feacc91bf053259018b138b8ef53fd47bec5fa	2153	26	A new organisation starts with a working example, and each first step shows how it is done
+259	6e663c61f719de3186ab01f881c1653469834b49	4048	46	Requests and sign-ups are rate limited per address, and an administrator can deny an address
+264	953eae68b170a2572ba3c5f1d501e8572e8fab34	1865	20	Every risk names the elements, applications and programmes it touches, with its evidence beneath
+271	ac991abd8e196baa27fdda4ac2e01dbdb46350ea	2594	39	The full compliance catalogue links requirements to applications through the one compliance writer
+273	3040435af7ad4ce7af0a70f89e4720c7e845ef10	1170	21	An import becomes an application on every screen once its owner is named, and a work package action opens the package
+294	c71ac96a978b11d20e5a6227a70315ad11c22a1c	1501	28	Every result says where it came from, and a filtered list says what it is filtered by
+296	daa4deb464d0a3c30fe1b58d9c6d95be446bf3a3	2347	28	Sign-up refuses scripts, and an account waits for its confirmation before it has a workspace
+300	f13bba2214e3f742e1f1fa3a1e93437a324c301e	2786	41	The capability roadmap's gaps are one register, a backlog requirement made from another record names it, and a viewer is told what their role may not change
+304	e0eb5330c9ec21b13698d9b2b99aa5fb83b2918f	2393	30	Investment figures are never invented: missing estimates read in words, and a scenario with no linked risk is not ranked as risk-free
+308	3703fc8b2c01a887e9a952b3592c8379c9b48714	2047	121	No score, percentage or money figure falls back to an invented zero, and a ratchet keeps it so
+314	6e7005f18379b162d69b7d41cb316c1c7f7ec773	1013	12	A connector that has never synced says so and links to where its sync runs
+351	28015b8707f6fdded28ced95b8e196f42047a61f	897	15	Every call on the platform's key passes the ceiling and is written to the ledger once
+352	9d4bc871c8b1f6b734416e99188a549b2831d858	846	11	A cost recorded on a technology is shared across the applications it serves
+355	66b5898d2aa6e11cba152b4862a6cd9b218658c7	2894	8	Value stream stages show how long they really take, measured from Jira
+373	f52260ae4cf5f13dc7e25cf77a2b7738efca0d0c	900	11	A signed-in person can try a change on a copy of the model at /simulations
+386	ea4d247ef6e8b86f40e78cbcc760994178777bff	1673	28	Remove vendored CKEditor 4.5.4 and unused render_inline_editor macro; fix package.json license to AGPL-3.0-only
+388	463b9380212361919fce327cc4271e2e65059f81	1056	8	The impact graph page gains a whole-model mode: every element of the organisation drawn as one force graph
+390	f2cc0cd92b0248591d39997bade8c234fcadd464	1528	25	The application model refuses any status that is not on the one list, every writer says so with the same sentence, and a file import refuses one row instead of the whole file
+398	a4cf5a3896df713d8d7441cb262e9a2897a6a09a	2155	19	A change the assistant is asked for is checked, reviewed by another model and applied or declined in the same turn
+424	f695a59cc29abd01ded12dd6ec2b41f288258dba	2032	17	The application Overview edit is modelled in SysML v2, with checks that report a second save route, three lists of statuses, an unproven requirement and a Save wired to the wrong route, and a check that refuses two briefs changing the same element
+439	02ca692a2a4068f15e457782f00fb31a0a29361d	1087	6	The served roadmap summary and dependency graph count a completed gap as closed and a gap with no status as open, from the register's own query, and the unserved copy of the roadmap builder is removed (the workflow engine now uses the served one)
+440	99920c2c519019643e330759d0494e2e9bb29ca3	905	17	Every chat request ends by its budget on every provider path, and Retry reads each change's real state from the approval record
+446	4551fa16e11a4ddfaa5c3d4309f8318fb9e14989	871	50	Remove duplicate block breadcrumbs from pages that get a shell-rendered trail
+456	9e4ed67ade2aa0267df9e42b5d5e1c210403d337	30089	4	Match an email address to a university or college from a shipped list
+457	406c49f51240f9f7cd8f9e77210f96969227c608	1047	17	A person who may not change the model is refused every write route, inside or outside the API, and the assistant asks the same rule
+465	2c097168dba823340305df87254a9e1aabb43fb6	1442	12	Remove the old Azure and Okta platform sign-in routes so one platform sign-in client remains
+497	bddfdc9cbf09328daf05b2c5de1b62f73bfcd55a	1082	30	Support recorded on an element page, an application page or in the chat shows everywhere it is read
+```
