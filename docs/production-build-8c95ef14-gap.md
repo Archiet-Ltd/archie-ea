@@ -1316,3 +1316,53 @@ Output, the 69 lines before it (step, full hash, lines, files, subject):
 465	2c097168dba823340305df87254a9e1aabb43fb6	1442	12	Remove the old Azure and Okta platform sign-in routes so one platform sign-in client remains
 497	bddfdc9cbf09328daf05b2c5de1b62f73bfcd55a	1082	30	Support recorded on an element page, an application page or in the chat shows everywhere it is read
 ```
+
+### Reconciling 113 commits with 69 steps
+
+The two figures count different things. 113 is the number of non-merge commits in `355a5c6c5..8c95ef14` (2831 of the 4037 commits) that change more than 800 lines, where a commit's lines are added plus deleted from `git log --numstat`, excluding the five generated files and ignoring binary files (numstat prints `-`, counted as 0). 69 is the number of first-parent steps (of 562) that contain at least one such commit. Table 4 shows only the largest commit of each step, so 16 steps hold more than one large commit: 60 commits in those 16 steps plus 53 steps with exactly one commit gives 113 commits in 69 steps.
+
+Each non-merge commit is assigned to the first-parent step that first reaches it: for a merge step the commits of `<first parent>..<step>` (so commits inside a merged branch belong to the step that merged it), otherwise the step itself. Every one of the 2831 commits is assigned exactly once.
+
+The script reads the step numbers of Table 4 from this document and prints the result:
+
+```
+$ python3 perstep.py
+non-merge commits 2831 attributed to a step 2831
+commits over 800 113 in steps 69
+large commits in a step not in Table 4 0
+Table 4 steps with no large commit 0
+step:large commits
+4:1 5:1 9:1 10:1 14:1 22:4 36:1 38:1 49:2 54:1 57:2 58:1 86:1 88:10 91:3 96:6 97:1 100:2 102:2 119:5 121:1 142:1 143:1 151:2 159:1 168:11 178:1 186:1 195:1 197:1 212:1 213:1 220:1 227:1 238:1 241:1 244:1 246:1 250:1 252:1 255:1 256:1 257:1 259:1 264:1 271:1 273:1 294:1 296:1 300:1 304:1 308:1 314:1 351:1 352:1 355:1 373:1 386:2 388:1 390:1 398:3 424:2 439:1 440:1 446:1 456:1 457:1 465:2 497:2
+```
+
+Script (`perstep.py`, run from the repository root):
+
+```python
+import subprocess,re,collections
+B='355a5c6c5b0ecca296caf4b75038a8a1dca9a6fe';T='8c95ef1411903b18f1ba73dadc96505ae311a762'
+def run(*a): return subprocess.run(a,capture_output=True,text=True,check=True).stdout
+def gen(p): return p in ('app/static/css/tailwind-output.css','app/static/manifest.json','docs/component-inventory.json','docs/design-map.json') or re.fullmatch(r'app/static/css/tailwind-output\.[^/]+\.css',p) is not None
+tot={};cur=None
+for l in run('git','log','--no-merges','--numstat','--format=@%H',f'{B}..{T}').splitlines():
+    if l.startswith('@'): cur=l[1:];tot[cur]=0
+    elif l.strip():
+        a,d,p=l.split('\t',2)
+        if a!='-' and not gen(p): tot[cur]+=int(a)+int(d)
+per=collections.Counter();seen=set()
+for i,s in enumerate(run('git','rev-list','--first-parent','--reverse',f'{B}..{T}').split(),1):
+    ps=run('git','rev-list','--parents','-n1',s).split()[1:]
+    for c in ([s] if len(ps)==1 else run('git','rev-list','--no-merges',f'{ps[0]}..{s}').split()):
+        seen.add(c)
+        if tot[c]>800: per[i]+=1
+t4=[int(m.group(1)) for m in re.finditer(r'^\| (\d+) \| \d+ \| `',open('docs/production-build-8c95ef14-gap.md').read().split('### Table 4')[1].split('## Evidence')[0],re.M)]
+print('non-merge commits',len(tot),'attributed to a step',len(seen))
+print('commits over 800',sum(per.values()),'in steps',len(per))
+print('large commits in a step not in Table 4',sum(v for k,v in per.items() if k not in t4))
+print('Table 4 steps with no large commit',len([k for k in t4 if k not in per]))
+print('step:large commits')
+print(' '.join(f'{k}:{per[k]}' for k in sorted(per)))
+```
+
+Result: no large commit sits in a step missing from Table 4, and every Table 4 step holds at least one. The table needs no correction.
+
+Rename handling matters for the figure. The count above uses git's default rename detection, which gives 113. With `--no-renames` the count is 115 in 71 steps, because two commits rename a test file and are then counted as a full delete plus add: `634533272` in step 374 (231 lines with rename detection, 831 without) and `5b86ff33f` in step 380 (401 with, 1079 without). If a count is taken without rename detection, those two steps must be added to Table 4. A plain numstat with nothing excluded (generated files included) gives 142 commits.
