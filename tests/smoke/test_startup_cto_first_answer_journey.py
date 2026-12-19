@@ -329,7 +329,9 @@ def system_page(journey):
             page.goto(j.base + "/applications/", wait_until="domcontentloaded")
         name = page.locator("main").get_by_text("Monelytics", exact=True).locator("visible=true").first
         card = name.locator("xpath=ancestor::*[.//a[starts-with(@href, '/applications/')]][1]")
-        card.locator("a[href^='/applications/']:visible").first.click()
+        # The row's View link: since 37b777895 an unset type is an earlier link to the edit form.
+        # Desktop names it "View", the phone card "View <name>".
+        card.get_by_role("link", name=re.compile(r"^View( |$)")).click()
         page.wait_for_url(re.compile(r".*/applications/\d+$"), timeout=30000)
         page.wait_for_timeout(1500)
         j.system_text = j.main_text()
