@@ -613,6 +613,10 @@ jobs:
           # told otherwise -- and the tests job's coverage combine then finds
           # nothing to combine.
           include-hidden-files: true
+          # Only the tests job below (same run) and, for the newest runs,
+          # scripts/ci/update_shard_durations.py read these. Seven days keeps
+          # them for both while the 55 MB x 8 per run stops accumulating.
+          retention-days: 7
 
   # ---------------------------------------------------------------------------
   # Fast lane. An ordinary pull-request push (no `full-ci` label) runs the cheap
@@ -1046,6 +1050,8 @@ jobs:
             coverage.xml
             shard-artifacts/tests-shard-*/backend-tests-*.xml
           if-no-files-found: ignore
+          # Nothing reads this after the run; it is a convenience copy.
+          retention-days: 7
       # Final safety net: a shard can fail for a reason none of the evidence
       # checks above see (its runner died before uploading anything at all,
       # or GitHub cancelled it). Those checks already fail this job for any
