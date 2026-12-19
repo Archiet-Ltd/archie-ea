@@ -13,6 +13,7 @@ on top of the Contract and Score columns.
 The real page is rendered for a logged-in architect, with a vendor seeded so the table has a row to measure.
 """
 import uuid
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import parse_qsl, urlparse
 
@@ -52,6 +53,14 @@ def _document(app, client, persona):
     with app.app_context():
         org = make_org(db, "VendorLayout")
         user = make_user(db, org, "u", persona, role_name="Architect")
+        # The user is a returning one. A first-run user in an organisation with no
+        # applications, elements or capabilities gets the onboarding dialog over the
+        # page (the vendor count is global, so the seeded vendor does not count),
+        # which would sit on top of the Clear filters button this journey clicks.
+        from app.models.user import User
+
+        User.query.filter_by(id=user).update({"onboarding_completed_at": datetime.utcnow()})
+        db.session.commit()
         vendor = VendorOrganization(
             name="Layout Vendor " + uuid.uuid4().hex[:6], vendor_type="saas_provider", status="active",
             contract_status="contracted", enterprise_readiness_score=72,
