@@ -222,13 +222,14 @@
        page. That is what made "Add Application" and "Import" look inert: the modal
        system was healthy and the first click was simply being spent dismissing this.
        nav_counts is already computed per tenant for this request, so gating
-       on it costs no extra query. #}
+       on it costs no extra query. The vendor count is the one exception: it is
+       global (VendorOrganization has no organisation column), so another
+       organisation's vendor would decide whether this workspace is empty. #}
     {% set _ob_counts = nav_counts | default({}) %}
     {% set _workspace_is_empty = not (
         (_ob_counts.get('applications', 0) or 0)
         + (_ob_counts.get('elements', 0) or 0)
         + (_ob_counts.get('capabilities', 0) or 0)
-        + (_ob_counts.get('vendors', 0) or 0)
     ) %}
     {% if current_user.is_authenticated and not current_user.onboarding_completed_at and _workspace_is_empty %}
     <div x-data="{
