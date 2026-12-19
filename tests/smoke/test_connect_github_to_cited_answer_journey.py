@@ -72,7 +72,8 @@ def github_server(request, app, tmp_path_factory):
     (folder / "sitecustomize.py").write_text(_SITECUSTOMIZE)
     path = os.pathsep.join(p for p in (str(folder), os.environ.get("PYTHONPATH", "")) if p)
     return boot_live_server(
-        request, None, app, extra_env={"PYTHONPATH": path, "ALLOW_EXTERNAL_API_CALLS": "true"}
+        request, None, app,
+        extra_env={"PYTHONPATH": path, "ALLOW_EXTERNAL_API_CALLS": "true", "JOB_QUEUE_EXCLUDE_TASKS": ""},
     )
 
 

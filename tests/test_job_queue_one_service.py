@@ -74,6 +74,29 @@ def test_list_jobs_narrows_by_task_and_status_and_names_the_callers_own_organisa
     assert "caller's own organisation" in JobQueueService.list_jobs.__doc__
 
 
+def test_a_worker_leaves_an_excluded_task_for_another_process(app, db_session, make_org, monkeypatch):
+    from app.models.job import Job, JobStatus
+    from app.services.job_queue_service import excluded_tasks, get_job_queue_service
+
+    org = make_org("excluded")
+    service = get_job_queue_service()
+    Job.query.filter_by(status=JobStatus.PENDING.value).update({"status": JobStatus.CANCELLED.value})
+    read = service.create_job("GitHub: read repositories", "github_first_sync", organization_id=org.id)
+
+    monkeypatch.delenv("JOB_QUEUE_EXCLUDE_TASKS", raising=False)
+    assert excluded_tasks() == []
+    assert service._next_pending_job().id == read.id
+
+    monkeypatch.setenv("JOB_QUEUE_EXCLUDE_TASKS", " github_first_sync , ")
+    assert excluded_tasks() == ["github_first_sync"]
+    assert service._next_pending_job() is None
+    scan = service.create_job("Scan", "model_health_scan", organization_id=org.id)
+    assert service._next_pending_job().id == scan.id
+
+    monkeypatch.setenv("JOB_QUEUE_EXCLUDE_TASKS", "github_first_sync,model_health_scan")
+    assert service._next_pending_job() is None
+
+
 def test_drift_route_asks_the_one_service_not_its_own_payload_loop():
     source = (REPO / "app/modules/genome/routes/drift_routes.py").read_text(encoding="utf-8")
     assert 'payload.get("organization_id")' not in source
