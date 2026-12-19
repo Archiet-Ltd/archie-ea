@@ -59,8 +59,9 @@ def test_a_new_application_is_counted_on_the_next_page_load(browser, live_server
             dialog.locator("button[type=submit]").click()
         row = page.locator("tr", has_text=name).first
         expect(row).to_be_visible(timeout=PAGE_TIMEOUT)
-        # The type was not recorded, so it reads as a dash, not as a value.
-        expect(row.locator("td", has_text="—").first).to_be_visible()
+        # The type was not recorded, so it reads as not set, not as a value.
+        # Since 37b777895 an unknown type says what to do instead of a dash.
+        expect(row.locator("[data-testid^='app-type-']")).to_have_text("Not set: open to classify")
 
         # Immediately afterwards, whichever worker answers, the page has moved on.
         for attempt in range(LOADS_PER_CHECK):
