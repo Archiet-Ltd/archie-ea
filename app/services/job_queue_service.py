@@ -6,6 +6,7 @@ Provides proper job lifecycle management, status tracking, and worker processes.
 """
 
 import logging
+import os
 import threading
 import time
 from datetime import datetime
@@ -15,6 +16,18 @@ from app import db
 from app.models import Job, JobStatus
 
 logger = logging.getLogger(__name__)
+
+
+def excluded_tasks() -> List[str]:
+    """Task names this process's worker leaves for another process.
+
+    ``JOB_QUEUE_EXCLUDE_TASKS`` is a comma-separated list; unset means the worker
+    runs every task. Several processes can share one database (the browser-journey
+    harness boots a second server whose GitHub is a recorded organisation); a
+    process that cannot run a task must not claim it and fail it for the one that can.
+    """
+    raw = os.environ.get("JOB_QUEUE_EXCLUDE_TASKS", "")
+    return [name.strip() for name in raw.split(",") if name.strip()]
 
 
 class JobQueueService:
@@ -151,6 +164,14 @@ class JobQueueService:
                 db.session.rollback()
             db.session.remove()
 
+    def _next_pending_job(self) -> Optional[Job]:
+        """The next pending job this process may run (see ``excluded_tasks``)."""
+        query = Job.query.filter_by(status=JobStatus.PENDING.value)
+        excluded = excluded_tasks()
+        if excluded:
+            query = query.filter(Job.task.notin_(excluded))
+        return query.first()
+
     def _worker_loop(self):
         """Main worker loop that processes pending jobs."""
         logger.info("Job queue worker loop started")
@@ -159,8 +180,7 @@ class JobQueueService:
             try:
                 # Use application context for database operations
                 with self.app.app_context():
-                    # Get next pending job
-                    job = Job.query.filter_by(status=JobStatus.PENDING.value).first()
+                    job = self._next_pending_job()
 
                     if job:
                         self._process_job(job)

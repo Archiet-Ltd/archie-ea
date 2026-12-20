@@ -224,6 +224,12 @@ def boot_live_server(request, ai_protocol_stub, app, extra_env=None):
     # resolves a name before accepting it, which a made-up host cannot do. The
     # development switch skips resolution for this harness only.
     env.setdefault("ALLOW_INTERNAL_WEBHOOK_TARGETS", "1")
+    # Every server this harness boots shares one database, so every job worker
+    # sees every queued job. Only a server given a recorded GitHub (the connect
+    # journey's, which clears this through extra_env) can read GitHub. Any other
+    # server that claims the read fails it: its per-process credential master key
+    # cannot open the token the GitHub server stored ("InvalidToken: ").
+    env.setdefault("JOB_QUEUE_EXCLUDE_TASKS", "github_first_sync")
     _require_explicit_test_database(env)
     if ai_protocol_stub is not None:
         env = ai_protocol_stub.child_environment(env)

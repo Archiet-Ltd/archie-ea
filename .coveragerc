@@ -3,3 +3,10 @@
 # merge the shards' data into one entry per file, instead of one per machine.
 [run]
 relative_files = True
+# tests/test_check_raw_sql_tenancy_writes.py writes this probe module into app/
+# for a subprocess to scan, then deletes it. The subprocess boots the app and
+# imports it, so it was measured, and `coverage xml` in the tests job then
+# stopped with "No source for code" because the file no longer exists. It is a
+# test fixture, not application code.
+omit =
+    app/_synthetic_tenancy_writes_probe.py
